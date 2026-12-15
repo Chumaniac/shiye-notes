@@ -182,6 +182,7 @@ const SummaryList = React.memo(function SummaryList({lines}: {lines: string[]}) 
 }, (a, b) => a.lines.length === b.lines.length && a.lines.every((line, i) => line === b.lines[i]));
 
 function Demo() {
+  const [writing, setWriting] = useState(false);
   const [deleted, setDeleted] = useState<{note: Note; index:number} | null>(null);
   const search = useRef<HTMLInputElement>(null);
   const body = useRef<HTMLTextAreaElement>(null);
@@ -334,6 +335,7 @@ function Demo() {
   }
   useEffect(() => {
     const handleSave = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && writing && !event.isComposing) setWriting(false);
       if (event.isComposing || event.altKey || event.shiftKey || !(event.metaKey || event.ctrlKey)) return;
       const key = event.key.toLowerCase();
       if (key === "s") {
@@ -341,6 +343,7 @@ function Demo() {
         if (dirty && !event.repeat) save();
       } else if (key === "k") {
         event.preventDefault();
+        setWriting(false);
         setRecordsExpanded(true);
         requestAnimationFrame(() => { search.current?.focus(); search.current?.select(); });
       }
@@ -424,7 +427,7 @@ function Demo() {
       <a className="skip-link" href="#content">
         跳到主要内容
       </a>
-      <div className="workspace-shell">
+      <div className="workspace-shell" data-writing={writing}>
           <aside id="records" className="notes-list app-sidebar" aria-label="本机记录">
             <a className="app-brand" href="#content"><img src={brandMark} width="32" height="32" alt="" /><strong>拾页 Shiye Notes</strong></a>
             <p className="sidebar-label">记录</p>
@@ -495,13 +498,26 @@ function Demo() {
             </div>
           </aside>
         <div className="workspace-main">
-          <header className="workspace-bar"><span>我的笔记</span><button type="button" className="theme-toggle" aria-label={theme === "dark" ? "切换到浅色外观" : "切换到深色外观"} onClick={toggleTheme}>{theme === "dark"
+          <header className="workspace-bar">
+            <div className="editor-heading">
+              <h1 id="record-title" tabIndex={-1}>我的笔记</h1>
+              <span>{dirty ? "尚未保存" : items.some((item) => item.id === draft.id) ? "已保存" : "新建"}</span>
+            </div>
+            <button className="writing-toggle" type="button" disabled={importing || !!backup} aria-pressed={writing} onClick={() => {
+              setWriting(!writing);
+              if (!writing) requestAnimationFrame(() => body.current?.focus());
+            }}>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+                <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>
+              </svg>{writing ? "退出专注" : "专注写作"}
+            </button>
+            <button type="button" className="theme-toggle" aria-label={theme === "dark" ? "切换到浅色外观" : "切换到深色外观"} onClick={toggleTheme}>{theme === "dark"
             ? <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
             : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>}</button></header>
           <main id="content" tabIndex={-1}>
 
           <section className="note-purpose" aria-label="页面用途">
-            <p>笔记保存在此浏览器，换设备或清除数据前请先备份。</p>
+            <p>笔记仅保存在本机。换设备或清除数据前，请先备份。</p>
             <span>按 Ctrl / ⌘ + S 保存</span>
           </section>
           {deleted && <div className="undo-bar">
@@ -509,13 +525,9 @@ function Demo() {
             <button id="undo-delete" onClick={undoDelete}>撤销删除</button>
           </div>}
           <div className="note-desk"><section className="note-editor" aria-label="编辑记录">
-            <div className="editor-heading">
-              <h1 id="record-title" tabIndex={-1}>{draft.title || "写一篇笔记"}</h1>
-              <span>{dirty ? "尚未保存" : items.some((item) => item.id === draft.id) ? "已保存" : "新建"}</span>
-            </div>
             <div className="note-meta">
             <label>
-              标题
+              <span className="field-caption">标题</span>
               <input
                 id="note-title" placeholder="给这篇笔记起个标题"
                 value={draft.title}
@@ -566,7 +578,7 @@ function Demo() {
               >
                 保存记录
               </button>
-              <button
+              <button className="save-copy"
                 onClick={() =>
                   download(
                     JSON.stringify(
@@ -653,7 +665,7 @@ function Demo() {
             </section><div className="inspector-wrap"><button className="inspector-toggle" aria-label="提纲、预览与旧版本" aria-expanded={inspectorExpanded} aria-controls="note-inspector" type="button" onClick={() => setInspectorExpanded(!inspectorExpanded)}>提纲、预览与旧版本</button><aside id="note-inspector" className="note-inspector" hidden={compact && !inspectorExpanded} aria-label="笔记提纲与历史版本"><section className="structured-note" aria-label="笔记提纲">
               <h3 id="note-summary-heading" tabIndex={-1}>笔记提纲</h3>
               <p className="muted">
-                用正文上方的按钮加一行，内容会自动整理到对应位置。
+                按材料、观察和下一步自动整理。
               </p>
               <div className="note-summary-grid">
                 {(
