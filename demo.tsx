@@ -489,7 +489,10 @@ function Demo() {
             ) : null}
             </div>
             </div>
-            <div className="sidebar-bottom"><a href="#help">使用说明</a></div>
+            <div className="sidebar-bottom">
+              <a href="#help">使用说明</a>
+              <a href="https://github.com/Chumaniac/shiye-notes#下载" target="_blank" rel="noopener noreferrer">下载桌面版 ↗</a>
+            </div>
           </aside>
         <div className="workspace-main">
           <header className="workspace-bar"><span>我的笔记</span><button type="button" className="theme-toggle" aria-label={theme === "dark" ? "切换到浅色外观" : "切换到深色外观"} onClick={toggleTheme}>{theme === "dark"
@@ -714,9 +717,9 @@ function Demo() {
           </aside></div></div>
         <section id="help" className="help">
           <h2>使用说明</h2>
-          <p>点“填入示例”看一篇完整笔记。用“材料”摘下原文，用“观察”写自己的想法，再用“下一步”记下想做的事。提纲会跟着更新。</p>
+          <p>用“材料”摘录原文，“观察”记录想法，“下一步”列出计划。右侧会自动整理提纲。</p>
           <p>
-            “下载这篇记录”会保存可重新打开的 JSON 文件。“下载文字版”适合阅读或分享（Markdown）。换设备时，请先保存草稿，再备份全部记录。在新设备上选择“打开记录文件”即可恢复。
+            “下载这篇记录”可留作下次编辑，“下载文字版”适合分享。换设备前先保存草稿，再备份全部记录。到新设备上点“打开记录文件”恢复。
           </p>
         </section>
           </main>

@@ -4,13 +4,17 @@
 
 [![Build](https://github.com/Chumaniac/shiye-notes/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Chumaniac/shiye-notes/actions/workflows/check.yml) [![License](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
-**[打开拾页，写一篇笔记](https://chumaniac.github.io/shiye-notes/)**
+写读书笔记，按「材料」「观察」「下一步」自动整理提纲。搜索原句，对比旧稿，导出文字或备份全部记录。
 
-读到一段值得记住的话，摘下原文，写下自己的理解，再给自己留一件想试的事。拾页会按这三类内容整理提纲，回看时不用从头翻找。
+**[在线写笔记](https://chumaniac.github.io/shiye-notes/)**
 
-**第一次用**　点「填入示例」看一篇完整笔记，或点「新建记录」从空白页开始。用「材料」「观察」「下一步」分段写，点「保存记录」留在这台设备上。
+## 下载
 
-**找回旧笔记**　如果你在原来的个人记录页写过笔记，请在同一浏览器、同一用户配置中打开拾页。数据保存在浏览器里，不会自动同步到其他设备。清除网站数据或换设备前，请先点「备份全部记录」。
+[Windows x64](https://github.com/Chumaniac/shiye-notes/releases/download/desktop-2026.12.15/ShiyeNotes-offline-windows-x64.zip) · [Mac（Apple 芯片）](https://github.com/Chumaniac/shiye-notes/releases/download/desktop-2026.12.15/ShiyeNotes-macos-arm64.zip) · [Linux x64](https://github.com/Chumaniac/shiye-notes/releases/download/desktop-2026.12.15/ShiyeNotes-offline-linux-x64.tar.gz)
+
+解压后，Windows 双击 `ShiyeNotes.exe`，Linux 运行 `./ShiyeNotes`。使用时保留终端窗口，按 Ctrl+C 退出。 Mac 版需 macOS 13 或更高版本，应用已在本地签名，未经 Apple 公证。
+
+笔记保存在当前设备。查看原网页的记录请用原来的浏览器。网页版与下载版分开保存，切换时先点「备份全部记录」，再在新版本中「打开记录文件」。
 
 [![拾页的记录编辑、记录列表与摘要界面](docs/preview/online.png)](https://chumaniac.github.io/shiye-notes/)
 
@@ -21,7 +25,6 @@
 - 正文里以「材料：」「观察：」「下一步：」开头的内容会自动归入摘要。
 - 修改正文后再保存，被替换的正文会保留下来（最近 10 次），可以对比，也可以载入为草稿。
 - 在正文上方点「材料」「观察」或「下一步」分条写笔记，提纲会跟着更新。选择「下载这篇记录」保留可重新打开的文件，或用「下载文字版」分享。换设备时，用「备份全部记录」带走已保存记录和历史版本。
-- 在自己的 React 项目里使用页头、导航、标签页、卡片和页脚组件。
 
 ## 在本机运行
 
