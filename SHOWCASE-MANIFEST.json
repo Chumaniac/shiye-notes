@@ -3,10 +3,10 @@
   "product": "Shiye Notes",
   "scope": "presentation-only",
   "license": "MIT",
-  "sourceCommit": "5922c33a522ff7e59167c6c9bf4ec5b15e9daa1c",
+  "sourceCommit": "46700b487b24e1e8fe4821a65fa1e351eccf83fe",
   "includesWorkingTreeChanges": false,
   "manifestSelfExcluded": true,
-  "sourceTreeSha256": "0b76fefaf815a9374ce3a3853fd3274b62fb8f720dd6b31259f99873638ca66e",
+  "sourceTreeSha256": "1b65538d24be78acd83fde02b2d85b599abfbad1849052f3c6cc7a322d4545ce",
   "files": [
     {
       "path": ".github/workflows/check.yml",
@@ -140,8 +140,8 @@
     },
     {
       "path": "scripts/provenance.mjs",
-      "bytes": 4600,
-      "sha256": "025ca690a6784e13a938622d28c40eeaa4e3d11a13ae0e32c4b63000dc629545"
+      "bytes": 4724,
+      "sha256": "b480c3323c39f37775a2b6c80340354367a9ee4e07d9dd72b35b0495f91765be"
     },
     {
       "path": "scripts/test-summary.mjs",
@@ -155,8 +155,8 @@
     },
     {
       "path": "scripts/verify-consumer.mjs",
-      "bytes": 3746,
-      "sha256": "a72f8ae939b89f68365db3ffc8b2cab9f62cc84ad5035aa5dba37efd896275dd"
+      "bytes": 3879,
+      "sha256": "eac44ea0b230c1f26ea519ad1ca85d6603b33f01920c74e7127c3fb46ca9c436"
     },
     {
       "path": "src/index.tsx",
