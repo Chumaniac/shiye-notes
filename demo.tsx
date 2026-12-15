@@ -221,20 +221,23 @@ function Demo() {
   useEffect(() => {
     if (backup) document.getElementById("restore-title")?.focus();
   }, [backup]);
-  const importPending = useRef(false);
-  useEffect(() => () => { importGeneration.current++; }, []);
-  function cancelImport() {
+  const importPending = useRef<FileReader | null>(null);
+  function stopReading() {
     importGeneration.current++;
-    importPending.current = false;
+    importPending.current?.abort();
+    importPending.current = null;
+  }
+  useEffect(() => stopReading, []);
+  function cancelImport() {
+    stopReading();
     setImporting(false);
     setBackup(null);
     setMessage("");
     requestAnimationFrame(() => document.getElementById("record-import")?.focus());
   }
   function setDraft(next: Note) {
-    importGeneration.current++;
     if (importPending.current) setMessage("导入已取消。");
-    importPending.current = false;
+    stopReading();
     setImporting(false);
     commitDraft(next);
   }
@@ -281,6 +284,27 @@ function Demo() {
       });
     }
   };
+  const writePending = useRef(false);
+  // Serialize the read/check/write across tabs. Never queue a stale edit for later.
+  function writeOnce(commit: () => void) {
+    if (writePending.current) return;
+    if (!navigator.locks) {
+      commit(); // Older browsers still compare the saved snapshot in persist().
+      return;
+    }
+    const ticket = importGeneration.current;
+    writePending.current = true;
+    void navigator.locks.request(key, { ifAvailable: true }, lock => {
+      if (ticket !== importGeneration.current) {
+        setMessage("内容已变化，本次未写入。请核对后重试。");
+      } else if (!lock) {
+        setMessage("其他页面正在保存。当前编辑已保留，请稍后重试。");
+      } else {
+        commit();
+      }
+    }).catch(() => setMessage("无法写入本机，请先下载当前草稿。"))
+      .finally(() => { writePending.current = false; });
+  }
   const persist = (next: Note[]) => {
     if (stored.error) throw Error(stored.error);
     const current = read(stored);
@@ -341,7 +365,7 @@ function Demo() {
       const key = event.key.toLowerCase();
       if (key === "s") {
         event.preventDefault();
-        if (dirty && !event.repeat) save();
+        if (dirty && !event.repeat) writeOnce(save);
       } else if (key === "k") {
         event.preventDefault();
         setWriting(false);
@@ -355,16 +379,24 @@ function Demo() {
   async function importNote(file?: File) {
     if (!file || importPending.current) return;
     const generation = ++importGeneration.current;
-    importPending.current = true;
+    const reader = new FileReader();
+    importPending.current = reader;
     setImporting(true);
     setBackup(null);
     setMessage("正在读取文件…");
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       if (file.size > maxBackupBytes) throw Error("备份文件超过可读取的容量上限。");
-      const bytes = await Promise.race([file.arrayBuffer(), new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(Error("读取超时，请重选文件。")), 10000);
-      })]);
+      const bytes = await new Promise<ArrayBuffer>((resolve, reject) => {
+        reader.onload = () => resolve(reader.result as ArrayBuffer);
+        reader.onerror = () => reject(Error("无法读取文件，请检查文件后重试。"));
+        reader.onabort = () => reject(Error("导入已取消。"));
+        timer = setTimeout(() => {
+          reject(Error("读取超时，请重选文件。"));
+          reader.abort();
+        }, 10000);
+        reader.readAsArrayBuffer(file);
+      });
       if (generation !== importGeneration.current) return;
       const d = JSON.parse(new TextDecoder("utf-8", {fatal:true}).decode(bytes));
       if (!d || d.version !== 1) throw Error("记录文件格式不正确。");
@@ -393,7 +425,7 @@ function Demo() {
           : e instanceof Error ? e.message : "导入失败，请重选文件。");
     } finally {
       clearTimeout(timer);
-      if (generation === importGeneration.current) { importPending.current = false; setImporting(false); }
+      if (generation === importGeneration.current) { importPending.current = null; setImporting(false); }
     }
   }
   function exportBackup() {
@@ -523,7 +555,7 @@ function Demo() {
           </section>
           {deleted && <div className="undo-bar">
             <span role="status">已删除「{deleted.note.title}」。刷新或再次删除前可恢复已保存版本。</span>
-            <button id="undo-delete" onClick={undoDelete}>撤销删除</button>
+            <button id="undo-delete" onClick={() => writeOnce(undoDelete)}>撤销删除</button>
           </div>}
           <div className="note-desk"><section className="note-editor" aria-label="编辑记录">
             <div className="note-meta">
@@ -574,7 +606,7 @@ function Demo() {
               <button
                 className="primary"
                 data-desktop-save="record"
-                onClick={save}
+                onClick={() => writeOnce(save)}
                 disabled={!dirty || !!stored.error}
               >
                 保存记录
@@ -630,16 +662,18 @@ function Demo() {
                 <button className="delete-record"
                   onClick={() => {
                     if (window.confirm(dirty ? "删除这条本机记录并放弃未保存的编辑？" : "删除这条本机记录？建议先导出备份。")) {
-                      try {
-                        const index = items.findIndex(n=>n.id===draft.id);
-                        persist(items.filter((n) => n.id !== draft.id));
-                        setDeleted({note:items[index]!,index});
-                        setDraft(blank());
-                        setDirty(false);
-                        setMessage("记录已删除。");
-                      } catch (e) {
-                        setMessage(String(e));
-                      }
+                      writeOnce(() => {
+                        try {
+                          const index = items.findIndex(n=>n.id===draft.id);
+                          persist(items.filter((n) => n.id !== draft.id));
+                          setDeleted({note:items[index]!,index});
+                          setDraft(blank());
+                          setDirty(false);
+                          setMessage("记录已删除。");
+                        } catch (e) {
+                          setMessage(String(e));
+                        }
+                      });
                     }
                   }}
                 >
@@ -657,7 +691,7 @@ function Demo() {
               {restorePlan.add.length > 8 && <p>另有 {restorePlan.add.length - 8} 条。</p>}
               {items.length + restorePlan.add.length > noteLimit && <p>最多保存 50 条。请先备份并整理现有记录。</p>}
               <div className="actions">
-                <button type="button" className="primary" onClick={restoreBackup}
+                <button type="button" className="primary" onClick={() => writeOnce(restoreBackup)}
                   disabled={!!stored.error || !restorePlan.add.length || items.length + restorePlan.add.length > noteLimit}>恢复{restorePlan.add.length > 0 && ` ${restorePlan.add.length} 条`}</button>
                 <button type="button" onClick={cancelImport}>取消</button>
               </div>

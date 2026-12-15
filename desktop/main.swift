@@ -171,11 +171,21 @@ final class DesktopApplication: NSObject, NSApplicationDelegate, NSWindowDelegat
       data: try! JSONSerialization.data(withJSONObject: [selector]), encoding: .utf8)!
     web.evaluateJavaScript("document.querySelector(\(encoded)[0])?.click()")
   }
-  @objc func reloadPage() { checkUnsaved { if $0 { self.web.reload() } } }
+  private var checkingUnsaved = false
+  @objc func reloadPage() {
+    guard !web.isLoading else { return }
+    checkUnsaved { if $0 { self.web.reload() } }
+  }
   func checkUnsaved(_ completion: @escaping (Bool) -> Void) {
     guard web != nil, !web.isLoading else {
       completion(true)
       return
+    }
+    guard !checkingUnsaved else { completion(false); return }
+    checkingUnsaved = true
+    let finish: (Bool) -> Void = { answer in
+      self.checkingUnsaved = false
+      completion(answer)
     }
     let selector = configuration.closeGuardSelector ?? ""
     let encoded = String(
@@ -184,7 +194,7 @@ final class DesktopApplication: NSObject, NSApplicationDelegate, NSWindowDelegat
       "(()=>{const event=new Event('beforeunload',{cancelable:true});window.dispatchEvent(event);const selector=\(encoded)[0];return event.defaultPrevented||!!(selector&&document.querySelector(selector));})()"
     ) { value, error in
       guard (value as? Bool) == true || error != nil else {
-        completion(true)
+        finish(true)
         return
       }
       let alert = NSAlert()
@@ -192,7 +202,7 @@ final class DesktopApplication: NSObject, NSApplicationDelegate, NSWindowDelegat
       alert.informativeText = "关闭或重新载入可能丢失编辑或中断当前操作。已保存的内容仍会保留。"
       alert.addButton(withTitle: "继续编辑")
       alert.addButton(withTitle: "继续关闭")
-      alert.beginSheetModal(for: self.window) { completion($0 == .alertSecondButtonReturn) }
+      alert.beginSheetModal(for: self.window) { finish($0 == .alertSecondButtonReturn) }
     }
   }
   func windowShouldClose(_ sender: NSWindow) -> Bool {
@@ -207,6 +217,7 @@ final class DesktopApplication: NSObject, NSApplicationDelegate, NSWindowDelegat
   }
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
     if closingApproved { return .terminateNow }
+    if checkingUnsaved { return .terminateCancel }
     checkUnsaved {
       if $0 { self.closingApproved = true }
       sender.reply(toApplicationShouldTerminate: $0)
@@ -347,7 +358,11 @@ final class DesktopApplication: NSObject, NSApplicationDelegate, NSWindowDelegat
   func webView(
     _ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!,
     withError error: Error
-  ) { showFailure() }
+  ) {
+    let failure = error as NSError
+    if failure.domain == NSURLErrorDomain && failure.code == NSURLErrorCancelled { return }
+    showFailure()
+  }
   func webView(
     _ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String,
     defaultText: String?, initiatedByFrame frame: WKFrameInfo,

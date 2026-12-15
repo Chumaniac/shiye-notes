@@ -6,12 +6,20 @@ final class LocalWebServer {
   let root: URL
   private var socket: Int32 = -1
   private let lifecycle = NSLock()
-  private func listener() -> Int32 {
+  private var generation = 0
+  private var clients = Set<Int32>()
+  private func listening(_ id: Int) -> Bool {
     lifecycle.lock()
     defer { lifecycle.unlock() }
-    return socket
+    return socket >= 0 && generation == id
   }
-  private let capacity = DispatchSemaphore(value: 12)
+  private func register(_ client: Int32, generation id: Int) -> Bool {
+    lifecycle.lock()
+    defer { lifecycle.unlock() }
+    guard socket >= 0, generation == id, clients.count < 12 else { return false }
+    clients.insert(client)
+    return true
+  }
   private let queue = DispatchQueue(
     label: "local.assets", qos: .userInitiated, attributes: .concurrent)
   private(set) var port: UInt16 = 0
@@ -57,6 +65,9 @@ final class LocalWebServer {
   }
 
   func start(port requested: UInt16) throws -> UInt16 {
+    lifecycle.lock()
+    defer { lifecycle.unlock() }
+    guard socket < 0 else { throw NSError(domain: "LocalAssets", code: 3) }
     let fd = Darwin.socket(AF_INET, SOCK_STREAM, 0)
     guard fd >= 0 else { throw NSError(domain: "LocalAssets", code: 1) }
     var reuse: Int32 = 1
@@ -80,28 +91,33 @@ final class LocalWebServer {
       $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { _ = getsockname(fd, $0, &length) }
     }
     port = UInt16(bigEndian: address.sin_port)
-    lifecycle.lock()
     socket = fd
-    lifecycle.unlock()
+    generation += 1
+    let id = generation
     queue.async { [weak self] in
-      while let self = self, self.listener() == fd {
+      while self?.listening(id) == true {
         let connection = accept(fd, nil, nil)
-        if connection < 0 { break }
-        guard self.capacity.wait(timeout: .now()) == .success else {
+        if connection < 0 {
+          if errno == EINTR { continue }
+          break
+        }
+        guard let self = self, self.register(connection, generation: id) else {
           Darwin.close(connection)
           continue
         }
-        self.queue.async {
-          self.serve(connection)
-          self.capacity.signal()
-        }
+        self.queue.async { self.serve(connection) }
       }
     }
     return port
   }
 
   private func serve(_ fd: Int32) {
-    defer { Darwin.close(fd) }
+    defer {
+      lifecycle.lock()
+      clients.remove(fd)
+      lifecycle.unlock()
+      Darwin.close(fd)
+    }
     var timeout = timeval(tv_sec: 4, tv_usec: 0)
     var noSignal: Int32 = 1
     setsockopt(
@@ -113,14 +129,20 @@ final class LocalWebServer {
     let started = ProcessInfo.processInfo.systemUptime
     var request = Data()
     var buffer = [UInt8](repeating: 0, count: 4096)
+    let delimiter = Data("\r\n\r\n".utf8)
+    var headerEnd: Int?
     while request.count < 16384 {
       guard ProcessInfo.processInfo.systemUptime - started < 4 else { return }
       let count = recv(fd, &buffer, min(buffer.count, 16384 - request.count), 0)
       guard count > 0 else { return }
+      let from = max(0, request.count - delimiter.count + 1)
       request.append(contentsOf: buffer.prefix(count))
-      if request.range(of: Data("\r\n\r\n".utf8)) != nil { break }
+      if let end = request.range(of: delimiter, in: from..<request.count) {
+        headerEnd = end.lowerBound
+        break
+      }
     }
-    guard let text = String(data: request, encoding: .utf8), text.contains("\r\n\r\n") else {
+    guard let end = headerEnd, let text = String(data: request.prefix(end), encoding: .utf8) else {
       return
     }
     let lines = text.components(separatedBy: "\r\n")
@@ -151,7 +173,10 @@ final class LocalWebServer {
     lifecycle.lock()
     let fd = socket
     socket = -1
-    lifecycle.unlock()
+    // Wake blocked reads/writes. Each worker remains the sole owner of close().
+    for client in clients { shutdown(client, SHUT_RDWR) }
+    clients.removeAll(keepingCapacity: true)
+    defer { lifecycle.unlock() }
     if fd >= 0 {
       shutdown(fd, SHUT_RDWR)
       Darwin.close(fd)
