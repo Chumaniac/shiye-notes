@@ -173,7 +173,8 @@ function SummaryLines({lines, list = false}: {lines: string[]; list?: boolean}) 
   for (let start = 0; start < lines.length; start += 64) {
     const part = lines.slice(start, start + 64);
     blocks.push(list ? <SummaryList key={start} lines={part} /> :
-      <div key={start}>{part.join("\n")}</div>);
+      // Native inline chunks keep selection and print line breaks identical across browsers.
+      <span key={start}>{start > 0 && "\n"}{part.join("\n")}</span>);
   }
   return blocks;
 }
