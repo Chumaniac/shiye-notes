@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./src/styles.css";
 import "./demo.css";
-const brandMark = new URL("./src/ordarc.svg", import.meta.url).href;
+const brandMark = new URL("./src/shiye.svg", import.meta.url).href;
 import { summarizeNote, searchNotes } from "./demo-summary";
 type Note = {
   id: string;
@@ -13,6 +13,7 @@ type Note = {
   at: string;
   versions: Array<{ notes: string; at: string }>;
 };
+// Keep the original keys so notes and preferences survive the move on the same Pages origin.
 const key = "ordarc.notes.v1";
 // One note may contain 11 × 20,000 UTF-16 units, plus its summary and JSON escapes.
 const maxImportBytes = 2 * 1024 * 1024;
@@ -394,7 +395,7 @@ function Demo() {
   function exportBackup() {
     const latest = read(stored);
     if (latest.error) { setMessage(latest.error); return; }
-    download(JSON.stringify({version:1, items:latest.items}), "ordarc-backup.json", "application/json");
+    download(JSON.stringify({version:1, items:latest.items}), "shiye-backup.json", "application/json");
     setMessage(dirty ? "备份只包含已保存的记录。要保留草稿，请点“下载这篇记录”。" : "");
   }
   function restoreBackup() {
@@ -425,7 +426,7 @@ function Demo() {
       </a>
       <div className="workspace-shell">
           <aside id="records" className="notes-list app-sidebar" aria-label="本机记录">
-            <a className="app-brand" href="#content"><img src={brandMark} width="32" height="32" alt="" /><strong>Ordarc</strong></a>
+            <a className="app-brand" href="#content"><img src={brandMark} width="32" height="32" alt="" /><strong>拾页 Shiye Notes</strong></a>
             <p className="sidebar-label">记录</p>
             <div className="actions sidebar-actions">
               <button
@@ -491,13 +492,13 @@ function Demo() {
             <div className="sidebar-bottom"><a href="#help">使用说明</a></div>
           </aside>
         <div className="workspace-main">
-          <header className="workspace-bar"><span>个人记录</span><button type="button" className="theme-toggle" aria-label={theme === "dark" ? "切换到浅色外观" : "切换到深色外观"} onClick={toggleTheme}>{theme === "dark"
+          <header className="workspace-bar"><span>我的笔记</span><button type="button" className="theme-toggle" aria-label={theme === "dark" ? "切换到浅色外观" : "切换到深色外观"} onClick={toggleTheme}>{theme === "dark"
             ? <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
             : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>}</button></header>
           <main id="content" tabIndex={-1}>
 
           <section className="note-purpose" aria-label="页面用途">
-            <p>笔记只保存在此浏览器，换设备前请先备份。</p>
+            <p>笔记保存在此浏览器，换设备或清除数据前请先备份。</p>
             <span>按 Ctrl / ⌘ + S 保存</span>
           </section>
           {deleted && <div className="undo-bar">
@@ -570,7 +571,7 @@ function Demo() {
                       null,
                       2,
                     ),
-                    "ordarc-note.json",
+                    "shiye-note.json",
                     "application/json",
                   )
                 }
@@ -586,7 +587,7 @@ function Demo() {
                       draft.kind +
                       "\n\n" +
                       draft.notes,
-                    "ordarc-note.md",
+                    "shiye-note.md",
                     "text/markdown",
                   )
                 }
@@ -713,6 +714,7 @@ function Demo() {
           </aside></div></div>
         <section id="help" className="help">
           <h2>使用说明</h2>
+          <p>点“填入示例”看一篇完整笔记。用“材料”摘下原文，用“观察”写自己的想法，再用“下一步”记下想做的事。提纲会跟着更新。</p>
           <p>
             “下载这篇记录”会保存可重新打开的 JSON 文件。“下载文字版”适合阅读或分享（Markdown）。换设备时，请先保存草稿，再备份全部记录。在新设备上选择“打开记录文件”即可恢复。
           </p>

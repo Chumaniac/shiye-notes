@@ -10,7 +10,7 @@ function run(command,args,cwd){const result=spawnSync(command,args,{cwd,encoding
 try{
   const locked=JSON.parse(await readFile(path.join(root,'package-lock.json'),'utf8'));
   const packed=JSON.parse(run('npm',['pack','--json','--pack-destination',temporary],root))[0];
-  const dependencies={'@ordarc/experience-shell':'file:./'+packed.filename};
+  const dependencies={'@chumaniac/shiye-notes':'file:./'+packed.filename};
   for(const name of ['react','react-dom','@types/react','@types/react-dom'])dependencies[name]=locked.packages['node_modules/'+name].version;
   await writeFile(path.join(temporary,'package.json'),JSON.stringify({name:'isolated-package-consumer',private:true,type:'module',dependencies},null,2));
   await copyFile(path.join(root,'examples/consumer.tsx'),path.join(temporary,'consumer.tsx'));
@@ -20,7 +20,7 @@ try{
   run(process.execPath,[path.join(root,'node_modules/vite/bin/vite.js'),'build',temporary],temporary);
   if(!(await stat(path.join(temporary,'dist/index.html'))).isFile())throw new Error('Consumer build missing');
   const ssrFile=path.join(temporary,'tabs-ssr.cjs');
-  const probe=`import React from 'react';import {renderToStaticMarkup} from 'react-dom/server';import assert from 'node:assert/strict';import {ProductTabs} from '@ordarc/experience-shell';
+  const probe=`import React from 'react';import {renderToStaticMarkup} from 'react-dom/server';import assert from 'node:assert/strict';import {ProductTabs} from '@chumaniac/shiye-notes';
     const items=[{id:'first',label:'First',panel:<input defaultValue="KEPT"/>},{id:'notes',label:'Notes',panel:<p>Notes</p>}];
     const html=renderToStaticMarkup(<><ProductTabs items={items} defaultTabId="notes"/><ProductTabs items={items} defaultTabId="missing"/></>);
     const controls=[...html.matchAll(/aria-controls="([^"]+)"/g)].map(row=>row[1]);assert.equal(controls.length,4);assert.equal(new Set(controls).size,4);for(const id of controls)assert(html.includes('id="'+id+'"'));

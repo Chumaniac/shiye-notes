@@ -1,7 +1,7 @@
 {
-  "name": "@ordarc/experience-shell",
+  "name": "@chumaniac/shiye-notes",
   "version": "0.1.0",
-  "description": "Presentation components and a standalone interface example.",
+  "description": "Shiye Notes · 阅读笔记、提纲、历史版本与本机备份。",
   "type": "module",
   "license": "MIT",
   "exports": {

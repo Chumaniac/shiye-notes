@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "name": "Ordarc",
+  "name": "拾页 Shiye Notes",
   "identifier": "com.chumaniac.ordarc",
-  "mark": "O",
+  "mark": "拾",
   "port": 19006,
   "mode": "static",
   "saveSelector": "[data-desktop-save]"

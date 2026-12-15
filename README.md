@@ -1,16 +1,18 @@
-<img src="src/ordarc.svg" width="56" height="56" alt="" />
+<img src="src/shiye.svg" width="56" height="56" alt="" />
 
-# Ordarc
+# 拾页 Shiye Notes
 
-[![Build](https://github.com/Chumaniac/ordarc-experience-shell/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Chumaniac/ordarc-experience-shell/actions/workflows/check.yml) [![License](https://img.shields.io/badge/license-MIT-555)](LICENSE)
+[![Build](https://github.com/Chumaniac/shiye-notes/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Chumaniac/shiye-notes/actions/workflows/check.yml) [![License](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
-一个写阅读和研习记录的页面，外加一组可以在 React 项目里复用的页面组件（页头、导航、标签页、卡片和页脚）。记录保存在本机，可以搜索、回看旧版本、导出备份。
+**[打开拾页，写一篇笔记](https://chumaniac.github.io/shiye-notes/)**
 
-**[在浏览器里试用 →](https://chumaniac.github.io/ordarc-experience-shell/)** · [Ordarc 正式工作台](https://chumanic.com/)
+读到一段值得记住的话，摘下原文，写下自己的理解，再给自己留一件想试的事。拾页会按这三类内容整理提纲，回看时不用从头翻找。
 
-试用页只整理文字。命盘和问事功能在正式工作台。页面跟随系统的浅色或深色外观，也可以用右上角的按钮切换；Ctrl/⌘ + S 保存。
+**第一次用**　点「填入示例」看一篇完整笔记，或点「新建记录」从空白页开始。用「材料」「观察」「下一步」分段写，点「保存记录」留在这台设备上。
 
-[![Ordarc 的记录编辑、记录列表与摘要界面](docs/preview/online.png)](https://chumaniac.github.io/ordarc-experience-shell/)
+**找回旧笔记**　如果你在原来的个人记录页写过笔记，请在同一浏览器、同一用户配置中打开拾页。数据保存在浏览器里，不会自动同步到其他设备。清除网站数据或换设备前，请先点「备份全部记录」。
+
+[![拾页的记录编辑、记录列表与摘要界面](docs/preview/online.png)](https://chumaniac.github.io/shiye-notes/)
 
 ## 可以做什么
 
@@ -26,8 +28,8 @@
 需要 Node 20.19 及以上或 22.12 及以上。
 
 ```sh
-git clone https://github.com/Chumaniac/ordarc-experience-shell.git
-cd ordarc-experience-shell
+git clone https://github.com/Chumaniac/shiye-notes.git
+cd shiye-notes
 npm ci
 npm run dev
 ```
@@ -42,12 +44,12 @@ npm run dev
 # 在本仓库目录
 npm pack
 # 在你的项目目录
-npm install /path/to/ordarc-experience-shell-0.1.0.tgz
+npm install /path/to/chumaniac-shiye-notes-0.1.0.tgz
 ```
 
 ```tsx
-import { ProductHeader, ProductNavigation } from '@ordarc/experience-shell';
-import '@ordarc/experience-shell/styles.css'; // 可选
+import { ProductHeader, ProductNavigation } from '@chumaniac/shiye-notes';
+import '@chumaniac/shiye-notes/styles.css'; // 可选
 
 <ProductHeader>
   <a href="/">我的产品</a>
@@ -79,9 +81,9 @@ import '@ordarc/experience-shell/styles.css'; // 可选
 
 ## 恢复记录
 
-用「导入记录」打开本页导出的 JSON。单条记录作为草稿打开。恢复整份备份前可预览新增的记录，已有记录会保留。
+用「打开记录文件」打开本页导出的 JSON。单条记录作为草稿打开。恢复整份备份前可预览新增的记录，已有记录会保留。
 
-命盘和问事备份请在[正式工作台](https://chumanic.com/)恢复。
+需要排命盘或查看问事记录？请打开独立的 [Ordarc 工作台](https://chumanic.com/)，两处备份不能混用。
 
 ## 文档
 

@@ -63,11 +63,11 @@ jobs:
           for name in ['LICENSE','README.md']:
               p=Path(name);assert p.is_file() and not p.is_symlink() and p.stat().st_size<=1024**2
               payload[name]=p.read_bytes()
-          payload['RUN.md']='# Ordarc 文字记录\n\n解压后在此目录运行 python3 -m http.server 18872，然后打开 http://127.0.0.1:18872/。保存只写当前浏览器及端口的本机存储；更换设备、浏览器或端口前请先导出 JSON。此包仅整理文字，不提供账号、排盘、交易或模型。\n'.encode()
-          archive=Path('release/ordarc-notes-browser.zip')
+          payload['RUN.md']='# 拾页 Shiye Notes\n\n解压后在此目录运行 python3 -m http.server 18872，然后打开 http://127.0.0.1:18872/。保存只写当前浏览器及端口的本机存储；更换设备、浏览器或端口前请先导出 JSON。此包仅整理文字，不提供账号、排盘、交易或模型。\n'.encode()
+          archive=Path('release/shiye-notes-browser.zip')
           with zipfile.ZipFile(archive,'x',compression=zipfile.ZIP_DEFLATED) as bundle:
               for name,data in sorted(payload.items()):
-                  info=zipfile.ZipInfo('ordarc-notes-browser/'+name,(2020,1,1,0,0,0));info.external_attr=0o100644<<16;info.compress_type=zipfile.ZIP_DEFLATED;bundle.writestr(info,data)
+                  info=zipfile.ZipInfo('shiye-notes-browser/'+name,(2020,1,1,0,0,0));info.external_attr=0o100644<<16;info.compress_type=zipfile.ZIP_DEFLATED;bundle.writestr(info,data)
           Path('release/source-manifest.json').write_text(json.dumps({'schema':'ordarc.notes-browser-release/v1','sourceCommit':os.environ['GITHUB_SHA'],'tag':os.environ['GITHUB_REF_NAME'],'artifact':archive.name,'sha256':hashlib.sha256(archive.read_bytes()).hexdigest(),'files':{n:hashlib.sha256(v).hexdigest() for n,v in sorted(payload.items())},'mode':'local notes only; no accounts, calculations, commerce or model connection'},indent=2)+'\n')
           PY
           (cd release && sha256sum *.zip *.json > checksums.txt)
@@ -81,4 +81,4 @@ jobs:
         run: |
           set -euo pipefail
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo 'Existing releases are immutable' >&2; exit 1; fi
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --latest=false --title "Ordarc · 试用页 $GITHUB_REF_NAME" --notes '写阅读和研习记录的试用页：记录保存在本机，可以回看旧版本，导出 JSON 或 Markdown。解压后用 python3 -m http.server 打开 index.html。附源码身份、校验和与构建来源证明。' release/*
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --latest=false --title "拾页 Shiye Notes · 网页版 $GITHUB_REF_NAME" --notes '写阅读和研习记录的试用页：记录保存在本机，可以回看旧版本，导出 JSON 或 Markdown。解压后用 python3 -m http.server 打开 index.html。附源码身份、校验和与构建来源证明。' release/*

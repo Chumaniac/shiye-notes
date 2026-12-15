@@ -1,6 +1,6 @@
 # Mac 窗口程序
 
-把记录页面做成一个独立的 Mac 窗口程序，有自己的窗口、菜单和 Dock 图标，不需要一直开着终端或浏览器。它使用系统自带的 WebKit，只打包静态页面。构建器不再接受进程启动配置。后端启动器仅用于独立兼容性测试，不会编入 Ordarc。
+把记录页面做成一个独立的 Mac 窗口程序，有自己的窗口、菜单和 Dock 图标，不需要一直开着终端或浏览器。它使用系统自带的 WebKit，只打包静态页面。构建器不再接受进程启动配置。后端启动器仅用于独立兼容性测试，不会编入 拾页 Shiye Notes。
 
 ## 构建
 
@@ -11,7 +11,7 @@ npm run build
 python3 desktop/build_app.py --output /a/new/output/directory
 ```
 
-在输出目录里打开 `Ordarc.app`，或者复制到 `~/Applications`。构建器不会覆盖已有的程序，并且要求源码已经提交；想用未提交的改动试构建时加 `--preview`。
+在输出目录里打开 `拾页 Shiye Notes.app`，或者复制到 `~/Applications`。构建器不会覆盖已有的程序，并且要求源码已经提交；想用未提交的改动试构建时加 `--preview`。
 
 ## 使用
 

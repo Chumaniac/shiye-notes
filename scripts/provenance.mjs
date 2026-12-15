@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 const root=fileURLToPath(new URL('../',import.meta.url));
-const sources=['.github/workflows/showcase-release.yml','docs/preview/online.png','src/ordarc.svg','.github/workflows/pages.yml','desktop/app.json','desktop/build_app.py','desktop/main.swift','desktop/LocalWebServer.swift','desktop/BackendRuntime.swift','desktop/README.md','desktop/tests/ServerTests.swift','desktop/tests/BackendTests.swift','desktop/tests/backend_fixture.py','desktop/tests/test_fixture_paths.py','demo-summary.ts','scripts/test-summary.mjs','scripts/test-theme.mjs','docs/components.md','.gitignore','.github/workflows/check.yml','LICENSE','README.md','package.json','package-lock.json','index.html','demo.tsx','demo.css','vite.config.ts','tsconfig.json','src/index.tsx','src/styles.css','examples/consumer.html','examples/consumer.tsx','scripts/verify-consumer.mjs','scripts/provenance.mjs'].sort();
+const sources=['.github/workflows/showcase-release.yml','docs/preview/online.png','src/shiye.svg','.github/workflows/pages.yml','desktop/app.json','desktop/build_app.py','desktop/main.swift','desktop/LocalWebServer.swift','desktop/BackendRuntime.swift','desktop/README.md','desktop/tests/ServerTests.swift','desktop/tests/BackendTests.swift','desktop/tests/backend_fixture.py','desktop/tests/test_fixture_paths.py','demo-summary.ts','scripts/test-summary.mjs','scripts/test-theme.mjs','docs/components.md','.gitignore','.github/workflows/check.yml','LICENSE','README.md','package.json','package-lock.json','index.html','demo.tsx','demo.css','vite.config.ts','tsconfig.json','src/index.tsx','src/styles.css','examples/consumer.html','examples/consumer.tsx','scripts/verify-consumer.mjs','scripts/provenance.mjs'].sort();
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 async function inventory(directory,paths){const rows=[];for(const relative of paths){const file=path.join(directory,relative),info=await lstat(file);if(!info.isFile()||info.isSymbolicLink()||info.size>2*1024*1024)throw new Error('Expected a bounded regular source/build file');const bytes=await readFile(file);if(bytes.length!==info.size)throw new Error('File changed during provenance read');rows.push({path:relative,bytes:bytes.length,sha256:hash(bytes)});}return rows;}
 const tree=files=>hash(files.map(x=>x.path+'\0'+x.sha256+'\n').join(''));
@@ -14,7 +14,7 @@ const manifestFile=path.join(root,'SHOWCASE-MANIFEST.json'),mode=process.argv[2]
 const files=await inventory(root,sources),sourceTreeSha256=tree(files);
 if(mode==='source-write'){
   if(dirty())throw new Error('Commit the source before preparing its manifest');
-  await writeFile(manifestFile,JSON.stringify({version:1,product:'Ordarc experience shell',scope:'presentation-only',license:'MIT',sourceCommit:head(),includesWorkingTreeChanges:false,manifestSelfExcluded:true,sourceTreeSha256,files},null,2)+'\n');
+  await writeFile(manifestFile,JSON.stringify({version:1,product:'Shiye Notes',scope:'presentation-only',license:'MIT',sourceCommit:head(),includesWorkingTreeChanges:false,manifestSelfExcluded:true,sourceTreeSha256,files},null,2)+'\n');
   console.log(JSON.stringify({sourceCommit:head(),sourceTreeSha256,files:files.length}));
 }else if(mode==='source-verify'){
   const manifest=JSON.parse(await readFile(manifestFile,'utf8'));

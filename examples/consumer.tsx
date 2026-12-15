@@ -1,7 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { ProductBoundary, ProductHeader, ProductNavigation, ProductTabs, ProductFooter, ServiceCard } from '@ordarc/experience-shell';
-import '@ordarc/experience-shell/styles.css';
+import { ProductBoundary, ProductHeader, ProductNavigation, ProductTabs, ProductFooter, ServiceCard } from '@chumaniac/shiye-notes';
+import '@chumaniac/shiye-notes/styles.css';
 
 createRoot(document.getElementById('root')!).render(<ProductBoundary fallback={<main role="alert">Consumer view unavailable</main>}><>
   <ProductHeader><a href="#content">Example product</a><ProductNavigation navigationLabel="Product navigation" toggleLabel="Menu"><a href="#services">Services</a><a href="#help">Help</a></ProductNavigation></ProductHeader>

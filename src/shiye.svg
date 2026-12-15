@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" role="img" aria-label="拾页">
+  <rect width="40" height="40" rx="10" fill="#244c3e"/>
+  <path d="M9 11a3 3 0 0 1 3-3h16v21H12a3 3 0 0 0-3 3z" fill="#fffaf1"/>
+  <path d="M9 31a3 3 0 0 1 3-3h17M12 32h17" fill="none" stroke="#dcebd5" stroke-linecap="round" stroke-width="2"/>
+  <path d="M21 8h5v11l-2.5-2L21 19z" fill="#cc804b"/>
+  <path d="M14 8v20" stroke="#96ac97"/>
+</svg>

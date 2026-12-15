@@ -1,6 +1,6 @@
 # 组件说明
 
-组件从 `@ordarc/experience-shell` 导入。入口不带样式；需要现成样式时另外导入 `@ordarc/experience-shell/styles.css`。
+组件从 `@chumaniac/shiye-notes` 导入。入口不带样式；需要现成样式时另外导入 `@chumaniac/shiye-notes/styles.css`。
 
 组件只负责页面结构，不发请求、不读写存储。链接地址、标题层级、页面语言和焦点样式由使用方决定。
 
