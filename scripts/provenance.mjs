@@ -26,7 +26,9 @@ if(mode==='source-write'){
   async function walk(prefix=''){for(const entry of await readdir(path.join(dist,prefix),{withFileTypes:true})){const relative=prefix?prefix+'/'+entry.name:entry.name;if(relative==='BUILD-PROVENANCE.json')continue;if(entry.isDirectory())await walk(relative);else if(entry.isFile())paths.push(relative);else throw new Error('Build contains an unsafe entry');}}
   await walk();paths.sort();
   const dependencyVersion=async name=>JSON.parse(await readFile(path.join(root,'node_modules',name,'package.json'),'utf8')).version;
-  const receipt={version:1,scope:'static-demo-build',sourceCommit:head(),includesWorkingTreeChanges:dirty(),sourceTreeSha256,dependencyLockSha256:hash(await readFile(path.join(root,'package-lock.json'))),license:'MIT',node:process.version,npm:execFileSync('npm',['--version'],{encoding:'utf8'}).trim(),vite:await dependencyVersion('vite'),typescript:await dependencyVersion('typescript'),buildReceiptSelfExcluded:true,files:await inventory(dist,paths)};
+  const npm = process.env.npm_execpath;
+  const npmVersion = execFileSync(npm ? process.execPath : 'npm',npm ? [npm,'--version'] : ['--version'],{encoding:'utf8'}).trim();
+  const receipt={version:1,scope:'static-demo-build',sourceCommit:head(),includesWorkingTreeChanges:dirty(),sourceTreeSha256,dependencyLockSha256:hash(await readFile(path.join(root,'package-lock.json'))),license:'MIT',node:process.version,npm:npmVersion,vite:await dependencyVersion('vite'),typescript:await dependencyVersion('typescript'),buildReceiptSelfExcluded:true,files:await inventory(dist,paths)};
   await writeFile(path.join(dist,'BUILD-PROVENANCE.json'),JSON.stringify(receipt,null,2)+'\n');
   console.log(JSON.stringify({buildRecorded:true,sourceCommit:receipt.sourceCommit,includesWorkingTreeChanges:receipt.includesWorkingTreeChanges,files:receipt.files.length}));
 }else throw new Error('Use source-write, source-verify or build');
