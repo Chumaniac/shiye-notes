@@ -3,10 +3,10 @@
   "product": "Shiye Notes",
   "scope": "presentation-only",
   "license": "MIT",
-  "sourceCommit": "832c3d2be6ee40fbf71d48d2742f0b02e20f36a6",
+  "sourceCommit": "22d9c32c6ef2b35fda56c857cfe6603904585fdf",
   "includesWorkingTreeChanges": false,
   "manifestSelfExcluded": true,
-  "sourceTreeSha256": "6bce30dd00a12f48fc89a82627b9761cd0ca929f65596c7b797f7b4c0e9aa1c0",
+  "sourceTreeSha256": "1f1c36d47198b75e69245bb6411ea7bd12b529ff5aec659537d6ef516b53fa5e",
   "files": [
     {
       "path": ".github/workflows/check.yml",
@@ -50,8 +50,8 @@
     },
     {
       "path": "demo.tsx",
-      "bytes": 34400,
-      "sha256": "c1568a6de093660c7b50a86ee77502d360e3e11c22286e72ba5543baa857de19"
+      "bytes": 35829,
+      "sha256": "d7075c24c956d02c33a9b526450cc7dc734479ff64ca7aa0f959e51f2c02b8e1"
     },
     {
       "path": "desktop/BackendRuntime.swift",
@@ -60,8 +60,8 @@
     },
     {
       "path": "desktop/LocalWebServer.swift",
-      "bytes": 7144,
-      "sha256": "0b13b44df64cfbf399f917ab85b841ca9f3a5f7d0541e645657f98925d56f3cb"
+      "bytes": 8058,
+      "sha256": "54661663754fc1664b57de6545304a8586fa41e5ef47e9feb4296e1c472f24f5"
     },
     {
       "path": "desktop/README.md",
@@ -80,8 +80,8 @@
     },
     {
       "path": "desktop/main.swift",
-      "bytes": 17572,
-      "sha256": "ee88382479689fff0aeebb61cb904585ea2c43c50a8c330a04c11a9726074cc2"
+      "bytes": 18033,
+      "sha256": "6ab32e7ea47637180c836f3f47431460966d807d0f5c06f2a4c8ad030c3e33e1"
     },
     {
       "path": "desktop/tests/BackendTests.swift",
@@ -90,8 +90,8 @@
     },
     {
       "path": "desktop/tests/ServerTests.swift",
-      "bytes": 2565,
-      "sha256": "e663524c5db9d5546f91ca503043641b3e71788e9c9b295714bc190d5f0ab907"
+      "bytes": 3902,
+      "sha256": "7442782984b31d1473a5f63821d51607fb2e9e81d2f0032fb65f9ee7f9751c55"
     },
     {
       "path": "desktop/tests/backend_fixture.py",
