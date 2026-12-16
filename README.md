@@ -10,7 +10,7 @@
 
 ## 下载
 
-[Windows x64](https://github.com/Chumaniac/shiye-notes/releases/download/desktop-2026.12.15/ShiyeNotes-offline-windows-x64.zip) · [Mac（Apple 芯片）](https://github.com/Chumaniac/shiye-notes/releases/download/desktop-2026.12.15/ShiyeNotes-macos-arm64.zip) · [Linux x64](https://github.com/Chumaniac/shiye-notes/releases/download/desktop-2026.12.15/ShiyeNotes-offline-linux-x64.tar.gz)
+[Windows x64](https://github.com/Chumaniac/shiye-notes/releases/download/desktop-2026.12.16/ShiyeNotes-offline-windows-x64.zip) · [Mac（Apple 芯片）](https://github.com/Chumaniac/shiye-notes/releases/download/desktop-2026.12.16/ShiyeNotes-macos-arm64.zip) · [Linux x64](https://github.com/Chumaniac/shiye-notes/releases/download/desktop-2026.12.16/ShiyeNotes-offline-linux-x64.tar.gz)
 
 解压后，Windows 双击 `ShiyeNotes.exe`，Linux 运行 `./ShiyeNotes`。使用时保留终端窗口，按 Ctrl+C 退出。 Mac 版需 macOS 13 或更高版本，应用已在本地签名，未经 Apple 公证。
 
