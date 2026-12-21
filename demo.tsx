@@ -31,6 +31,14 @@ function newId(): string {
   const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
+function copyTitle(title: string, items: Note[]) {
+  const base = title.replace(/（副本(?: \d+)?）$/, "") || title;
+  for (let i = 1; ; i++) {
+    const suffix = i === 1 ? "（副本）" : "（副本 " + i + "）";
+    const candidate = base.slice(0, 100 - suffix.length).replace(/[\uD800-\uDBFF]$/, "") + suffix;
+    if (!items.some(item => item.title === candidate)) return candidate;
+  }
+}
 // Appearance follows the system until the reader chooses; only that choice is stored.
 type Theme = "light" | "dark";
 const themeKey = "ordarc.theme";
@@ -332,24 +340,29 @@ function Demo() {
       setMessage(error instanceof Error ? error.message : "恢复失败，请重试。");
     }
   }
-  function save() {
+  function save(asCopy = false) {
     try {
       if (!draft.title.trim() || !draft.notes.trim())
         throw Error("请填写标题和正文。");
-      if (items.length >= noteLimit && !items.some((n) => n.id === draft.id))
-        throw Error("已保存50条，请先导出并整理记录。");
       const prev = items.find((n) => n.id === draft.id);
+      if (items.length >= noteLimit && (asCopy || !prev))
+        throw Error("已保存50条，请先导出并整理记录。");
       const versions =
         prev && prev.notes !== draft.notes
           ? [...prev.versions, { notes: prev.notes, at: prev.at }].slice(-10)
           : draft.versions;
       const n = {
         ...draft,
-        title: draft.title.trim(),
+        id: asCopy ? newId() : draft.id,
+        title: asCopy ? copyTitle(draft.title.trim(), items) : draft.title.trim(),
         at: new Date().toISOString(),
-        versions,
+        versions: asCopy ? [] : versions,
       };
       persist([n, ...items.filter((x) => x.id !== n.id)]);
+      if (asCopy) {
+        setQuery("");
+        setCompared(null);
+      }
       setDraft(n);
       setDirty(false);
       setMessage("已保存。");
@@ -635,6 +648,13 @@ function Demo() {
               >
                 保存记录
               </button>
+              {items.some(n => n.id === draft.id) && (
+                <button type="button" className="duplicate-record"
+                  disabled={!!stored.error}
+                  onClick={() => writeOnce(() => save(true))}>
+                  另存为副本
+                </button>
+              )}
               <button className="save-copy"
                 onClick={() =>
                   download(
