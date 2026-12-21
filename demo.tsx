@@ -186,6 +186,7 @@ function Demo() {
   const [writing, setWriting] = useState(false);
   const [deleted, setDeleted] = useState<{note: Note; index:number} | null>(null);
   const search = useRef<HTMLInputElement>(null);
+  const results = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLTextAreaElement>(null);
   const [compared, setCompared] = useState<Note["versions"][number] | null>(null);
   const [stored, setStored] = useState(() => read());
@@ -487,6 +488,10 @@ function Demo() {
                 onKeyDown={e => {
                   if (e.nativeEvent.isComposing) return;
                   if (e.key === "Escape") { e.preventDefault(); setQuery(""); }
+                  if (e.key === "ArrowDown" && matches.length && !e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey) {
+                    e.preventDefault();
+                    results.current?.querySelector("button")?.focus();
+                  }
                   if (e.key === "Enter" && matches[0]) {
                     e.preventDefault();
                     open(matches[0].note, matches[0].hit);
@@ -498,8 +503,27 @@ function Demo() {
                 placeholder="标题、栏目或正文"
               />
             </label>
-            <p className="muted" role="status">{query.trim() ? "找到 " + matches.length + " 条 · 回车打开首条" : items.length + " / 50 条记录"}</p>
-            <div className="sidebar-records">
+            <p className="muted" role="status">
+              {!query.trim() ? items.length + " / 50 条记录"
+                : matches.length ? "找到 " + matches.length + " 条 · ↓ 选择，回车打开"
+                : "没有匹配的记录，请换个词或清空搜索。"}
+            </p>
+            <div className="sidebar-records" ref={results}
+              onKeyDown={e => {
+                if (e.nativeEvent.isComposing || e.shiftKey || e.altKey || e.metaKey || e.ctrlKey) return;
+                const row = e.target;
+                if (!(row instanceof HTMLButtonElement)) return;
+                if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                  e.preventDefault();
+                  const next = e.key === "ArrowDown" ? row.nextElementSibling : row.previousElementSibling;
+                  if (next instanceof HTMLButtonElement) next.focus();
+                  else if (e.key === "ArrowUp") search.current?.focus();
+                } else if (e.key === "Escape") {
+                  e.preventDefault();
+                  search.current?.focus();
+                  search.current?.select();
+                }
+              }}>
             {matches.map(({note:n, hit}) => (
                 <button
                   className={
@@ -519,8 +543,7 @@ function Demo() {
                   </small>
                 </button>
               ))}
-            {items.length > 0 && !matches.length ? <p className="muted">没有匹配的记录，请换个词或清空搜索。</p> : null}
-            {!items.length ? (
+            {!items.length && !query.trim() ? (
               <p className="muted">保存后，你的笔记会出现在这里。</p>
             ) : null}
             </div>
