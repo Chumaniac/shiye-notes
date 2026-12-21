@@ -472,7 +472,8 @@ function Demo() {
                     setDraft(blank());
                     setDirty(false);
                     setMessage("");
-                    requestAnimationFrame(() => document.getElementById("note-title")?.focus());
+                    // The title field is already mounted. Delaying focus can interrupt typing in the body.
+                    document.getElementById("note-title")?.focus();
                   }
                 }}
               >
