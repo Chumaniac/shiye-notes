@@ -6,32 +6,67 @@
 
 写读书笔记，按「材料」「观察」「下一步」自动整理提纲。搜索原句，对比旧稿，导出文字或备份全部记录。
 
-**[在线写笔记](https://chumaniac.github.io/shiye-notes/)**
+**[在线写笔记](https://chumaniac.github.io/shiye-notes/)** · [下载桌面版](#下载) · [换设备前怎么备份](#备份与恢复) · [全部项目](https://chumaniac.github.io/Chumaniac/)
+
+## 试写一篇
+
+把下面三行粘到正文里，看看「笔记提纲」如何按行首标签归类。填好标题，点「保存记录」。
+
+```text
+材料：小说第三章，主人公第二次经过车站。
+观察：第一次他记得站名，这次只记得雨声。
+下一步：回到第一章，对照两次离开的描写。
+```
 
 ## 下载
 
+[桌面版 2026.12.16](https://github.com/Chumaniac/shiye-notes/releases/tag/desktop-2026.12.16) · [SHA256SUMS](https://github.com/Chumaniac/shiye-notes/releases/download/desktop-2026.12.16/SHA256SUMS)
+
 [Windows x64](https://github.com/Chumaniac/shiye-notes/releases/download/desktop-2026.12.16/ShiyeNotes-offline-windows-x64.zip) · [Mac（Apple 芯片）](https://github.com/Chumaniac/shiye-notes/releases/download/desktop-2026.12.16/ShiyeNotes-macos-arm64.zip) · [Linux x64](https://github.com/Chumaniac/shiye-notes/releases/download/desktop-2026.12.16/ShiyeNotes-offline-linux-x64.tar.gz)
 
-解压后，Windows 双击 `ShiyeNotes.exe`，Linux 运行 `./ShiyeNotes`。使用时保留终端窗口，按 Ctrl+C 退出。 Mac 版需 macOS 13 或更高版本，应用已在本地签名，未经 Apple 公证。
+解压后，Windows 双击 `ShiyeNotes.exe`，Linux 运行 `./ShiyeNotes`。使用时保留终端窗口，按 Ctrl+C 退出。Mac 版需 macOS 13 或更高版本，应用已在本地签名，未经 Apple 公证。
 
-笔记保存在当前设备。查看原网页的记录请用原来的浏览器。网页版与下载版分开保存，切换时先点「备份全部记录」，再在新版本中「打开记录文件」。
+网页版与桌面版分开保存。换设备或清除浏览器数据前，请先[备份记录和草稿](#备份与恢复)。
 
 [![拾页的记录编辑、记录列表与摘要界面](docs/preview/online.png)](https://chumaniac.github.io/shiye-notes/)
 
 ## 可以做什么
 
 - 在网页版点「专注写作」，收起笔记列表和提纲。按 Esc 返回，或按 Ctrl/⌘ + K 搜索笔记。切换视图时会保留当前草稿。
-
 - 新建带标题、栏目和正文的记录，保存后在列表里按标题、栏目或正文查找。按 **Ctrl/⌘ + K** 搜索，回车打开首条，或按 ↓ 进入列表，用 ↑ / ↓ 选择后按回车打开。正文里的匹配文字会自动选中。Esc 返回搜索框，再按一次清空搜索。
 - 确认删除后，焦点会移到「撤销删除」。按回车即可恢复，刷新或再次删除前也可以随时点它。会恢复已保存的版本，保留当前新稿。
 - 正文里以「材料：」「观察：」「下一步：」开头的内容会自动归入摘要。
 - 想保留原稿再试一种写法，点「另存为副本」。当前编辑会存成一条新记录，原记录和它的历史版本保持不变。
 - 修改正文后再保存，被替换的正文会保留下来（最近 10 次），可以对比，也可以载入为草稿。
-- 在正文上方点「材料」「观察」或「下一步」分条写笔记，提纲会跟着更新。选择「下载这篇记录」保留可重新打开的文件，或用「下载文字版」分享。换设备时，用「备份全部记录」带走已保存记录和历史版本。
+
+## 备份与恢复
+
+**「备份全部记录」只包含已保存的内容。** 如果还有未保存的修改，先点「保存记录」，或单独下载这篇草稿。
+
+| 你想做什么 | 在原设备上选择 | 得到的文件 |
+| --- | --- | --- |
+| 继续写一篇草稿 | 下载这篇记录 | `shiye-note.json`，重新打开后可继续编辑 |
+| 把文字发给别人 | 下载文字版 | `shiye-note.md`，包含标题、栏目和正文 |
+| 换设备或换用桌面版 | 备份全部记录 | `shiye-backup.json`，包含已保存记录和历史版本 |
+
+在新设备上点「打开记录文件」，选择 JSON 文件。单篇记录会作为草稿打开。整份备份会先展示待恢复的记录，确认后再写入。相同记录会跳过，内容冲突时两份都保留。
+
+## 数据保存在哪里
+
+记录和外观设置保存在当前浏览器里，不上传。最多保存 50 条记录，合计最多 500 万个字符，单条正文最多 20,000 字。单条导入文件上限为 2 MiB。
+
+在多个窗口编辑时，如果其他窗口已更改记录，当前窗口会阻止覆盖。请先导出草稿，刷新后再核对。
+
+需要排命盘或查看问事记录？请打开独立的 [Ordarc 工作台](https://chumanic.com/)，两处备份不能混用。
+
+## 给开发者
+
+<details>
+<summary>本机运行、React 组件与系统要求</summary>
 
 ## 在本机运行
 
-需要 Node 20.19 及以上或 22.12 及以上。
+需要 Node.js 20.19 至 20.x，或 22.12 及以上。
 
 ```sh
 git clone https://github.com/Chumaniac/shiye-notes.git
@@ -73,23 +108,11 @@ import '@chumaniac/shiye-notes/styles.css'; // 可选
 | 用法 | 要求 |
 |---|---|
 | 浏览器试用 | 当前版本的 Chrome、Edge、Safari 或 Firefox |
-| 本机运行 | Node 20.19 及以上或 22.12 及以上，npm |
+| 本机运行 | Node.js 20.19 至 20.x，或 22.12 及以上，npm |
 | 使用组件 | React 18.3，能处理 TSX 的打包工具 |
 | Mac 窗口程序（可选） | 从源码构建，见 [desktop/README.md](desktop/README.md) |
 
-## 数据保存在哪里
-
-记录和外观设置保存在当前浏览器里，不上传。最多保存 50 条记录，合计最多 500 万个字符，单条正文最多 20,000 字。单条导入文件上限为 2 MiB。
-
-在多个窗口编辑时，如果其他窗口已更改记录，当前窗口会阻止覆盖。请先导出草稿，刷新后再核对。
-
-清除浏览器数据前，先备份记录。未保存的草稿可单独导出 JSON。
-
-## 恢复记录
-
-用「打开记录文件」打开本页导出的 JSON。单条记录作为草稿打开。恢复整份备份前可预览新增的记录，已有记录会保留。
-
-需要排命盘或查看问事记录？请打开独立的 [Ordarc 工作台](https://chumanic.com/)，两处备份不能混用。
+</details>
 
 ## 文档
 
