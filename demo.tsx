@@ -193,6 +193,9 @@ const SummaryList = React.memo(function SummaryList({lines}: {lines: string[]}) 
 function Demo() {
   const [writing, setWriting] = useState(false);
   const [deleted, setDeleted] = useState<{note: Note; index:number} | null>(null);
+  React.useLayoutEffect(() => {
+    if (deleted) document.getElementById("undo-delete")?.focus();
+  }, [deleted]);
   const search = useRef<HTMLInputElement>(null);
   const results = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLTextAreaElement>(null);
@@ -336,6 +339,8 @@ function Demo() {
       persist(next);
       setDeleted(null);
       setMessage("已恢复上次保存的版本，当前草稿未改动。");
+      if (draft.title.trim()) body.current?.focus();
+      else document.getElementById("note-title")?.focus();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "恢复失败，请重试。");
     }
@@ -591,8 +596,8 @@ function Demo() {
             <span>按 Ctrl / ⌘ + S 保存</span>
           </section>
           {deleted && <div className="undo-bar">
-            <span role="status">已删除「{deleted.note.title}」。刷新或再次删除前可恢复已保存版本。</span>
-            <button id="undo-delete" onClick={() => writeOnce(undoDelete)}>撤销删除</button>
+            <span role="status" id="deleted-note">已删除「{deleted.note.title}」。刷新或再次删除前可恢复已保存版本。</span>
+            <button id="undo-delete" aria-describedby="deleted-note" onClick={() => writeOnce(undoDelete)}>撤销删除</button>
           </div>}
           <div className="note-desk"><section className="note-editor" aria-label="编辑记录">
             <div className="note-meta">
