@@ -31,6 +31,14 @@ function newId(): string {
   const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
+function copyTitle(title: string, items: Note[]) {
+  const base = title.replace(/（副本(?: \d+)?）$/, "") || title;
+  for (let i = 1; ; i++) {
+    const suffix = i === 1 ? "（副本）" : "（副本 " + i + "）";
+    const candidate = base.slice(0, 100 - suffix.length).replace(/[\uD800-\uDBFF]$/, "") + suffix;
+    if (!items.some(item => item.title === candidate)) return candidate;
+  }
+}
 // Appearance follows the system until the reader chooses; only that choice is stored.
 type Theme = "light" | "dark";
 const themeKey = "ordarc.theme";
@@ -185,6 +193,9 @@ const SummaryList = React.memo(function SummaryList({lines}: {lines: string[]}) 
 function Demo() {
   const [writing, setWriting] = useState(false);
   const [deleted, setDeleted] = useState<{note: Note; index:number} | null>(null);
+  React.useLayoutEffect(() => {
+    if (deleted) document.getElementById("undo-delete")?.focus();
+  }, [deleted]);
   const search = useRef<HTMLInputElement>(null);
   const results = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLTextAreaElement>(null);
@@ -328,28 +339,35 @@ function Demo() {
       persist(next);
       setDeleted(null);
       setMessage("已恢复上次保存的版本，当前草稿未改动。");
+      if (draft.title.trim()) body.current?.focus();
+      else document.getElementById("note-title")?.focus();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "恢复失败，请重试。");
     }
   }
-  function save() {
+  function save(asCopy = false) {
     try {
       if (!draft.title.trim() || !draft.notes.trim())
         throw Error("请填写标题和正文。");
-      if (items.length >= noteLimit && !items.some((n) => n.id === draft.id))
-        throw Error("已保存50条，请先导出并整理记录。");
       const prev = items.find((n) => n.id === draft.id);
+      if (items.length >= noteLimit && (asCopy || !prev))
+        throw Error("已保存50条，请先导出并整理记录。");
       const versions =
         prev && prev.notes !== draft.notes
           ? [...prev.versions, { notes: prev.notes, at: prev.at }].slice(-10)
           : draft.versions;
       const n = {
         ...draft,
-        title: draft.title.trim(),
+        id: asCopy ? newId() : draft.id,
+        title: asCopy ? copyTitle(draft.title.trim(), items) : draft.title.trim(),
         at: new Date().toISOString(),
-        versions,
+        versions: asCopy ? [] : versions,
       };
       persist([n, ...items.filter((x) => x.id !== n.id)]);
+      if (asCopy) {
+        setQuery("");
+        setCompared(null);
+      }
       setDraft(n);
       setDirty(false);
       setMessage("已保存。");
@@ -578,8 +596,8 @@ function Demo() {
             <span>按 Ctrl / ⌘ + S 保存</span>
           </section>
           {deleted && <div className="undo-bar">
-            <span role="status">已删除「{deleted.note.title}」。刷新或再次删除前可恢复已保存版本。</span>
-            <button id="undo-delete" onClick={() => writeOnce(undoDelete)}>撤销删除</button>
+            <span role="status" id="deleted-note">已删除「{deleted.note.title}」。刷新或再次删除前可恢复已保存版本。</span>
+            <button id="undo-delete" aria-describedby="deleted-note" onClick={() => writeOnce(undoDelete)}>撤销删除</button>
           </div>}
           <div className="note-desk"><section className="note-editor" aria-label="编辑记录">
             <div className="note-meta">
@@ -635,6 +653,13 @@ function Demo() {
               >
                 保存记录
               </button>
+              {items.some(n => n.id === draft.id) && (
+                <button type="button" className="duplicate-record"
+                  disabled={!!stored.error}
+                  onClick={() => writeOnce(() => save(true))}>
+                  另存为副本
+                </button>
+              )}
               <button className="save-copy"
                 onClick={() =>
                   download(

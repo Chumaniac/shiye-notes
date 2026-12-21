@@ -240,7 +240,7 @@ main .note-purpose { display:flex; justify-content:space-between; gap:8px; flex-
 .section-tools button:hover {background:var(--tool-hover);border-color:var(--tool-control-line)}
 .note-editor .editor-save-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .note-editor .editor-save-actions :is(button,.import-button) {font-size:13px;min-height:40px;padding:8px;justify-content:center}
-.note-editor .editor-save-actions :is(.primary,.delete-record){grid-column:1/-1}
+.note-editor .editor-save-actions :is(.primary,.duplicate-record,.delete-record){grid-column:1/-1}
 .note-editor .editor-save-actions button.primary {min-height:44px}
 .note-editor textarea {height:clamp(224px,30vh,352px)}
 @media(max-width:720px){
