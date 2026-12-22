@@ -379,8 +379,9 @@ function Demo() {
     }
   };
   const writePending = useRef(false);
+  const [saving, setSaving] = useState(false);
   // Serialize the read/check/write across tabs. Never queue a stale edit for later.
-  function writeOnce(commit: () => void) {
+  function writeOnce(commit: () => void, savingRecord = false) {
     if (writePending.current) return;
     if (!navigator.locks) {
       commit(); // Older browsers still compare the saved snapshot in persist().
@@ -388,6 +389,7 @@ function Demo() {
     }
     const ticket = importGeneration.current;
     writePending.current = true;
+    if (savingRecord) setSaving(true);
     void navigator.locks.request(key, { ifAvailable: true }, lock => {
       if (ticket !== importGeneration.current) {
         setMessage("内容已变化，本次未写入。请核对后重试。");
@@ -397,7 +399,10 @@ function Demo() {
         commit();
       }
     }).catch(() => setMessage("无法写入本机，请先下载当前草稿。"))
-      .finally(() => { writePending.current = false; });
+      .finally(() => {
+        writePending.current = false;
+        if (savingRecord) setSaving(false);
+      });
   }
   const persist = (next: Note[]) => {
     if (stored.error) throw Error(stored.error);
@@ -470,7 +475,7 @@ function Demo() {
       const key = event.key.toLowerCase();
       if (key === "s") {
         event.preventDefault();
-        if (dirty && !event.repeat) writeOnce(save);
+        if (dirty && !event.repeat) writeOnce(save, true);
       } else if (key === "k") {
         event.preventDefault();
         setWriting(false);
@@ -662,7 +667,7 @@ function Demo() {
           <header className="workspace-bar">
             <div className="editor-heading">
               <h1 id="record-title" tabIndex={-1}>我的笔记</h1>
-              <span role="status">{dirty ? (undoRecovery ? "已恢复 · 未保存" : "尚未保存") : items.some((item) => item.id === draft.id) ? "已保存" : "新建"}</span>
+              <span role="status">{saving ? "正在保存…" : dirty ? (undoRecovery ? "已恢复 · 未保存" : "尚未保存") : items.some((item) => item.id === draft.id) ? "已保存" : "新建"}</span>
             </div>
             <button className="writing-toggle" type="button" disabled={importing || !!backup} aria-pressed={writing} onClick={() => {
               setWriting(!writing);
@@ -807,15 +812,16 @@ function Demo() {
               <button
                 className="primary"
                 data-desktop-save="record"
-                onClick={() => writeOnce(save)}
-                disabled={!dirty || !!stored.error}
+                onClick={() => writeOnce(save, true)}
+                aria-busy={saving}
+                disabled={saving || !dirty || !!stored.error}
               >
-                保存记录
+                {saving ? "正在保存…" : "保存记录"}
               </button>
               {items.some(n => n.id === draft.id) && (
                 <button type="button" className="duplicate-record"
-                  disabled={!!stored.error}
-                  onClick={() => writeOnce(() => save(true))}>
+                  disabled={saving || !!stored.error}
+                  onClick={() => writeOnce(() => save(true), true)}>
                   另存为副本
                 </button>
               )}
