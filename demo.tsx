@@ -159,19 +159,40 @@ function download(content: string, name: string, type: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-function VersionComparison({ previous, current }: { previous: string; current: string }) {
-  if (previous === current) return <p className="version-comparison">两份正文相同。</p>;
+function changedRange(previous: string, current: string) {
   const oldChars = Array.from(previous), newChars = Array.from(current);
   const limit = Math.min(oldChars.length, newChars.length);
   let start = 0, tail = 0;
   while (start < limit && oldChars[start] === newChars[start]) start++;
   while (tail < limit - start && oldChars[oldChars.length-1-tail] === newChars[newChars.length-1-tail]) tail++;
-  const prefix = oldChars.slice(0,start).join("");
-  const suffix = oldChars.slice(oldChars.length-tail).join("");
-  return <div className="version-comparison">
-    <section><h4>旧版本</h4><pre>{prefix}<del>{oldChars.slice(start,oldChars.length-tail).join("")}</del>{suffix}</pre></section>
-    <section><h4>当前草稿</h4><pre>{prefix}<ins>{newChars.slice(start,newChars.length-tail).join("")}</ins>{suffix}</pre></section>
-  </div>;
+  return { oldChars, newChars, start, tail };
+}
+
+function VersionComparison({ previous, current }: { previous: string; current: string }) {
+  const [expanded, setExpanded] = useState(false);
+  if (previous === current) return <p className="version-comparison">两份正文相同。</p>;
+  const { oldChars, newChars, start, tail } = changedRange(previous, current);
+  const canFold = start > 48 || tail > 48;
+  const clipped = canFold && !expanded;
+  const prefix = (clipped && start > 48 ? "… " : "") +
+    oldChars.slice(clipped ? Math.max(0,start-48) : 0, start).join("");
+  const suffix = oldChars.slice(oldChars.length-tail, clipped ? oldChars.length-tail+48 : undefined).join("") +
+    (clipped && tail > 48 ? " …" : "");
+  const removed = oldChars.length - start - tail;
+  const inserted = newChars.length - start - tail;
+  return <>
+    <div className="change-summary">
+      <span>第 {oldChars.slice(0,start).join("").split("\n").length} 行起</span>
+      <span className="change-size" aria-label={'对照范围，旧版 '+removed+' 字，草稿 '+inserted+' 字'}>{removed} → {inserted} 字</span>
+      {canFold && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        {expanded ? "聚焦改动" : "展开全文"}
+      </button>}
+    </div>
+    <div className="version-comparison">
+      <section><h4>旧版本</h4><pre>{prefix}<del>{oldChars.slice(start,oldChars.length-tail).join("")}</del>{suffix}</pre></section>
+      <section><h4>当前草稿</h4><pre>{prefix}<ins>{newChars.slice(start,newChars.length-tail).join("")}</ins>{suffix}</pre></section>
+    </div>
+  </>;
 }
 
 // Keep list semantics, but lay out plain text in bounded blocks so one edit
@@ -715,8 +736,13 @@ function Demo() {
                 requestAnimationFrame(() => {
                   const field = body.current;
                   if (!field) return;
-                  field.focus({preventScroll:true});
-                  field.setSelectionRange(field.value.length, field.value.length);
+                  if (field.value !== target.notes) return;
+                  // Resume after the changed text without selecting anything the next keystroke could replace.
+                  const { newChars, tail } = changedRange(baseNote?.notes || "", target.notes);
+                  const caret = newChars.slice(0,newChars.length-tail).join("").length;
+                  field.setSelectionRange(caret, caret);
+                  field.focus();
+                  field.scrollIntoView({block:"nearest"});
                 });
               }}>恢复到编辑区</button>
               <button type="button" onClick={() => {

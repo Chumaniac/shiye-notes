@@ -385,3 +385,16 @@ main .note-purpose { display:flex; justify-content:space-between; gap:8px; flex-
 @media screen and (max-width:720px) {
   .note-desk .draft-recovery .actions button { min-height:44px; padding-inline:6px }
 }
+
+.change-summary {
+  display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px;
+  padding:8px 0; border-bottom:1px solid var(--tool-line); margin-bottom:9px;
+  font-size:12px; font-variant-numeric:tabular-nums; color:var(--tool-ink)
+}
+.change-summary .change-size { color:var(--tool-accent); margin-inline-end:auto }
+.change-summary button { min-height:36px; padding:4px 9px; border-radius:7px; font-size:12px }
+.version-comparison :is(ins,del) { border-radius:3px; box-decoration-break:clone; -webkit-box-decoration-break:clone }
+@media(max-width:860px) {
+  .draft-diff .change-summary { margin:0; padding-block:4px;gap:4px 9px }
+  .change-summary button { min-height:44px }
+}
