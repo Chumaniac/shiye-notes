@@ -3,10 +3,10 @@
   "product": "Shiye Notes",
   "scope": "presentation-only",
   "license": "MIT",
-  "sourceCommit": "81114e27a8b3e07a5d00b6658f48253a323dcb26",
+  "sourceCommit": "0910fda149cd7e30c83e09672b4840542fb9f5f5",
   "includesWorkingTreeChanges": false,
   "manifestSelfExcluded": true,
-  "sourceTreeSha256": "f10bc3fdaf2ccc20be8bf9072e50746dc266b69ce2cbe66a6467edc005a4da32",
+  "sourceTreeSha256": "5b0149be8d2720c8a78aa6fff12e5c4d2e93bef4575ec1cb26e1ae45d12e370a",
   "files": [
     {
       "path": ".github/workflows/check.yml",
@@ -45,13 +45,13 @@
     },
     {
       "path": "demo.css",
-      "bytes": 31060,
-      "sha256": "67c3b2aee8ce92eca5844685874b9499197cb9a710b5d5a8d1b6749604b5574a"
+      "bytes": 33912,
+      "sha256": "96f3594a9c12b34b921884902d78c504b6b5125f88fe5e2d1ae170a279ebd2bf"
     },
     {
       "path": "demo.tsx",
-      "bytes": 46451,
-      "sha256": "cd65fe4d965ee8688e99c0d13bd9611035f16f220d7e0ef45ba56570ce420a1f"
+      "bytes": 47578,
+      "sha256": "818c7dd376081e54f68ac8faae8e407b8e224668a21d04625d8b9ba6ff712dcd"
     },
     {
       "path": "desktop/BackendRuntime.swift",
