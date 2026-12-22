@@ -231,17 +231,26 @@ function Demo() {
   }
   const [undoRecovery, setUndoRecovery] = useState<{before: Note; recovered: Note} | null>(null);
   const [storageIssue, setStorageIssue] = useState(false);
+  // The page can close between the storage write and React cleaning up the old pagehide listener.
+  const savedDraft = useRef<Note | null>(null);
+  function clearStoredDraft() {
+    try {
+      sessionStorage.removeItem(recoveryKey);
+      setStorageIssue(false);
+    } catch { setStorageIssue(true); }
+  }
   const baseNote = pending && items.find(n => n.id === pending.id);
   useEffect(() => {
     if (pending) return; // Only an explicit choice may replace the pending copy.
+    savedDraft.current = null;
+    if (!dirty) { clearStoredDraft(); return; }
     const flush = () => {
+      if (savedDraft.current === draft) return;
       try {
-        if (dirty) sessionStorage.setItem(recoveryKey, JSON.stringify({...draft, versions: []}));
-        else sessionStorage.removeItem(recoveryKey);
+        sessionStorage.setItem(recoveryKey, JSON.stringify({...draft, versions: []}));
         setStorageIssue(false);
       } catch { setStorageIssue(true); }
     };
-    if (!dirty) { flush(); return; }
     const timer = window.setTimeout(flush, 220);
     window.addEventListener("pagehide", flush);
     return () => { clearTimeout(timer); window.removeEventListener("pagehide", flush); };
@@ -255,7 +264,7 @@ function Demo() {
   }, []);
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
-      if (dirty) {
+      if (dirty && !savedDraft.current) {
         e.preventDefault();
         e.returnValue = "";
       }
@@ -437,6 +446,10 @@ function Demo() {
         versions: asCopy ? [] : versions,
       };
       persist([n, ...items.filter((x) => x.id !== n.id)]);
+      if (!pending) {
+        savedDraft.current = draft;
+        clearStoredDraft();
+      }
       if (asCopy) {
         setQuery("");
         setCompared(null);
