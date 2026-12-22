@@ -253,7 +253,23 @@ function Demo() {
     setImporting(false);
     commitDraft(next);
   }
-  const summary = useMemo(() => summarizeNote(draft.notes), [draft.notes]);
+  const {summary, ranges} = useMemo(() => {
+    const ranges: Record<string, [number, number][]> = {};
+    const summary = summarizeNote(draft.notes, (section, start, end) => {
+      if (section !== "paragraphs") (ranges[section] ??= []).push([start, end]);
+    });
+    return {summary, ranges};
+  }, [draft.notes]);
+  function visitSection(key: string, label: string) {
+    const field = body.current;
+    if (!field) return;
+    const entries = ranges[key];
+    if (!entries?.length) return appendSection(label);
+    const next = entries.find(([start]) => start >= field.selectionEnd) ?? entries[0]!;
+    field.focus();
+    field.setSelectionRange(...next);
+    field.scrollIntoView({block: "nearest"});
+  }
   const matches = useMemo(() => searchNotes(items, query), [items, query]);
   const canLeave = () =>
     !dirty || window.confirm("当前编辑尚未保存，放弃这些修改？");
@@ -481,7 +497,7 @@ function Demo() {
       </a>
       <div className="workspace-shell" data-writing={writing}>
           <aside id="records" className="notes-list app-sidebar" aria-label="本机记录">
-            <a className="app-brand" href="#content"><img src={brandMark} width="32" height="32" alt="" /><strong>拾页 Shiye Notes</strong></a>
+            <a className="app-brand" href="#content"><img src={brandMark} width="32" height="32" alt="" /><strong>拾页 <small>Shiye Notes</small></strong></a>
             <p className="sidebar-label">记录</p>
             <div className="actions sidebar-actions">
               <button
@@ -600,6 +616,9 @@ function Demo() {
             <button id="undo-delete" aria-describedby="deleted-note" onClick={() => writeOnce(undoDelete)}>撤销删除</button>
           </div>}
           <div className="note-desk"><section className="note-editor" aria-label="编辑记录">
+            <div className="paper-mark" aria-hidden="true">
+              <svg viewBox="0 0 44 44" width="42" height="42" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M9 4h20l7 7v28H9z"/><path d="M28 4v9h8M15 20h15M15 26h15M15 32h8"/></svg>
+            </div>
             <div className="note-meta">
             <label>
               <span className="field-caption">标题</span>
@@ -760,7 +779,12 @@ function Demo() {
                   ] as const
                 ).map((group) => (
                   <article key={group.key}>
-                    <h4>{group.title}</h4>
+                    <h4><button className="outline-jump" type="button"
+                      onClick={() => visitSection(group.key, group.key === "observations" ? "观察" : group.title)}
+                      title={summary[group.key].length ? "定位下一条" : "添加到正文"}
+                      aria-label={(summary[group.key].length ? "定位下一条" : "添加到正文") + group.title}>
+                      {group.title}<span aria-hidden="true">{summary[group.key].length || "＋"}</span>
+                    </button></h4>
                     {summary[group.key].length ? (
                       <ul>
                         <SummaryLines lines={summary[group.key]} list />

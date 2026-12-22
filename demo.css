@@ -249,3 +249,45 @@ main .note-purpose { display:flex; justify-content:space-between; gap:8px; flex-
   .note-editor .editor-save-actions :is(button,.import-button){min-height:44px}
 }
 @media print{.section-tools{display:none}}
+
+/* Document and margin notes */
+@media screen {
+  .workspace-shell .app-sidebar { background:var(--tool-sidebar); border-inline-end:1px solid var(--tool-line); }
+  .app-sidebar .app-brand { justify-content:flex-start; padding-inline:8px; gap:9px }
+  .app-sidebar .app-brand img { display:block; width:26px; height:26px }
+  .app-brand small { color:var(--tool-muted); font-weight:500; margin-left:3px }
+  .sidebar-actions button::before { content:"＋"; margin-right:9px; font-size:17px; color:var(--tool-accent) }
+  .sidebar-actions button+button::before { content:"▤" }
+  .workspace-main main#content { background:var(--tool-surface) }
+  .workspace-bar .writing-toggle { background:var(--tool-soft); border-color:transparent }
+  .note-desk .note-editor { border:0; box-shadow:none; padding:clamp(6px,1.6vw,28px); gap:15px; }
+  .paper-mark { color:var(--tool-accent); height:42px }
+  .note-editor input#note-title { font-size:clamp(24px,2.15vw,34px); letter-spacing:-.045em; }
+  .note-editor .section-tools button { border:1px solid var(--tool-line); background:transparent; border-radius:7px }
+  .note-editor .section-tools button:hover { background:var(--tool-soft); border-color:var(--tool-accent) }
+  .note-editor textarea[aria-label] { font-size:17px; padding-inline:0; line-height:2; height:clamp(235px,34vh,510px) }
+  .note-desk .note-inspector { background:var(--tool-bg); border:none; border-radius:12px; box-shadow:none; padding:20px }
+  .note-summary-grid .outline-jump { display:flex; align-items:center; justify-content:space-between; padding:6px 8px; width:100%; min-height:36px; border:0; color:var(--tool-ink); background:transparent; font:inherit; text-align:left; border-radius:6px; }
+  .note-summary-grid .outline-jump span { color:var(--tool-accent); font-size:13px; font-variant-numeric:tabular-nums; }
+  .note-summary-grid .outline-jump:is(:hover,:focus-visible) { background:var(--tool-hover) }
+  .note-summary-grid article h4 { display:block; }
+  .note-summary-grid article h4::before { display:none }
+  .note-summary-grid article p { padding-inline:8px }
+  .note-editor .editor-save-actions { position:static; background:var(--tool-surface); gap:6px }
+  .note-editor .editor-save-actions :is(button,.import-button):not(.primary) { background:var(--tool-bg); border-color:transparent }
+  .note-editor .editor-save-actions :is(button,.import-button):not(.primary):hover { background:var(--tool-hover) }
+  @media(min-width:1101px) {
+    .workspace-shell[data-writing=false] { grid-template-columns:234px minmax(0,1fr) }
+    .note-desk { grid-template-columns:minmax(0,1fr) minmax(245px,26%); gap:clamp(20px,3vw,56px); max-width:1280px; margin:auto }
+    .note-editor .editor-save-actions { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    .note-editor .editor-save-actions button.primary { grid-column:span 2; }
+    .note-editor .editor-save-actions button.duplicate-record { grid-column:span 2; }
+  }
+  @media(max-width:720px) {
+    .paper-mark { display:none }
+    .note-desk .note-editor { padding:0 }
+    .note-editor input#note-title { font-size:21px }
+    .note-summary-grid .outline-jump { min-height:44px }
+  }
+}
+@media print { .paper-mark { display:none } }
