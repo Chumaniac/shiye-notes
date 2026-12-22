@@ -190,7 +190,19 @@ const SummaryList = React.memo(function SummaryList({lines}: {lines: string[]}) 
   return <>{lines.map((line, index) => <li key={index}>{line}</li>)}</>;
 }, (a, b) => a.lines.length === b.lines.length && a.lines.every((line, i) => line === b.lines[i]));
 
+const sections = ["材料", "观察", "下一步"] as const;
+// Keep one unfinished note per tab, separate from durable records and history.
+const recoveryKey = key + ".tab-draft";
+function readRecovery(): Note | null {
+  try {
+    const raw = sessionStorage.getItem(recoveryKey);
+    if (!raw || raw.length > 130000) return null;
+    const value = JSON.parse(raw);
+    return valid(value) && !value.versions.length ? copyRecord(value) : null;
+  } catch { return null; }
+}
 function Demo() {
+  const [command, setCommand] = useState<{offset:number; index:number} | null>(null);
   const [writing, setWriting] = useState(false);
   const [deleted, setDeleted] = useState<{note: Note; index:number} | null>(null);
   React.useLayoutEffect(() => {
@@ -209,6 +221,24 @@ function Demo() {
     [compact, setCompact] = useState(false),
     [recordsExpanded, setRecordsExpanded] = useState(false),
     [inspectorExpanded, setInspectorExpanded] = useState(false);
+  const [pending, setPending] = useState(readRecovery);
+  const [undoRecovery, setUndoRecovery] = useState<{before: Note; recovered: Note} | null>(null);
+  const [storageIssue, setStorageIssue] = useState(false);
+  const baseNote = pending && items.find(n => n.id === pending.id);
+  useEffect(() => {
+    if (pending) return; // Only an explicit choice may replace the pending copy.
+    const flush = () => {
+      try {
+        if (dirty) sessionStorage.setItem(recoveryKey, JSON.stringify({...draft, versions: []}));
+        else sessionStorage.removeItem(recoveryKey);
+        setStorageIssue(false);
+      } catch { setStorageIssue(true); }
+    };
+    if (!dirty) { flush(); return; }
+    const timer = window.setTimeout(flush, 220);
+    window.addEventListener("pagehide", flush);
+    return () => { clearTimeout(timer); window.removeEventListener("pagehide", flush); };
+  }, [dirty, draft, pending]);
   const { theme, toggle: toggleTheme } = useTheme();
   useEffect(() => {
     const media = window.matchMedia("(max-width: 720px)");
@@ -245,15 +275,38 @@ function Demo() {
     setImporting(false);
     setBackup(null);
     setMessage("");
-    requestAnimationFrame(() => document.getElementById("record-import")?.focus());
+    requestAnimationFrame(() => {
+      const input = document.getElementById("record-import");
+      const details = input?.closest("details");
+      if (details) details.open = true;
+      input?.focus();
+    });
   }
   function setDraft(next: Note) {
     if (importPending.current) setMessage("导入已取消。");
     stopReading();
     setImporting(false);
+    setCommand(null);
+    setUndoRecovery(null);
     commitDraft(next);
   }
-  const summary = useMemo(() => summarizeNote(draft.notes), [draft.notes]);
+  const {summary, ranges} = useMemo(() => {
+    const ranges: Record<string, [number, number][]> = {};
+    const summary = summarizeNote(draft.notes, (section, start, end) => {
+      if (section !== "paragraphs") (ranges[section] ??= []).push([start, end]);
+    });
+    return {summary, ranges};
+  }, [draft.notes]);
+  function visitSection(key: string, label: string) {
+    const field = body.current;
+    if (!field) return;
+    const entries = ranges[key];
+    if (!entries?.length) return appendSection(label);
+    const next = entries.find(([start]) => start >= field.selectionEnd) ?? entries[0]!;
+    field.focus();
+    field.setSelectionRange(...next);
+    field.scrollIntoView({block: "nearest"});
+  }
   const matches = useMemo(() => searchNotes(items, query), [items, query]);
   const canLeave = () =>
     !dirty || window.confirm("当前编辑尚未保存，放弃这些修改？");
@@ -262,6 +315,19 @@ function Demo() {
     setDraft({ ...draft, ...patch });
     setDirty(true);
   };
+  function insertCommand(name: string) {
+    if (!command || !body.current || draft.notes[command.offset] !== "/") return;
+    const field = body.current;
+    const label = name + "：";
+    if (draft.notes.length - 1 + label.length > field.maxLength) {
+      setCommand(null);
+      setMessage("剩余字数不足，请先删减正文再添加。");
+      return;
+    }
+    field.focus();
+    field.setRangeText(label, command.offset, command.offset + 1, "end");
+    edit({ notes: field.value });
+  }
   function appendSection(name: string) {
     const line = draft.notes && !draft.notes.endsWith("\n") ? "\n" : "";
     const notes = draft.notes + line + name + "：";
@@ -379,7 +445,7 @@ function Demo() {
   }
   useEffect(() => {
     const handleSave = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && writing && !event.isComposing) setWriting(false);
+      if (event.key === "Escape" && writing && !event.isComposing && !event.defaultPrevented) setWriting(false);
       if (event.isComposing || event.altKey || event.shiftKey || !(event.metaKey || event.ctrlKey)) return;
       const key = event.key.toLowerCase();
       if (key === "s") {
@@ -481,7 +547,7 @@ function Demo() {
       </a>
       <div className="workspace-shell" data-writing={writing}>
           <aside id="records" className="notes-list app-sidebar" aria-label="本机记录">
-            <a className="app-brand" href="#content"><img src={brandMark} width="32" height="32" alt="" /><strong>拾页 Shiye Notes</strong></a>
+            <a className="app-brand" href="#content"><img src={brandMark} width="32" height="32" alt="" /><strong>拾页 <small>Shiye Notes</small></strong></a>
             <p className="sidebar-label">记录</p>
             <div className="actions sidebar-actions">
               <button
@@ -591,15 +657,46 @@ function Demo() {
             : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>}</button></header>
           <main id="content" tabIndex={-1}>
 
-          <section className="note-purpose" aria-label="页面用途">
-            <p>笔记仅保存在本机。换设备或清除数据前，请先备份。</p>
-            <span>按 Ctrl / ⌘ + S 保存</span>
-          </section>
+          {storageIssue && <p role="alert">标签页暂存不可用，请保存记录或下载副本。</p>}
+          {pending && <section className="draft-recovery" aria-label="恢复未保存的草稿">
+            <strong>上次未保存 · {pending.title || "未命名"}</strong>
+            <details><summary>查看草稿差异</summary>
+              <VersionComparison previous={baseNote?.notes || ""} current={pending.notes}/>
+            </details>
+            {dirty && <p>请先保存当前编辑，再恢复上次草稿。暂存已暂停。</p>}
+            <div className="actions">
+              <button className="primary" type="button" disabled={dirty} onClick={() => {
+                // If another tab saved a newer version, restore into a separate note.
+                const target = baseNote && baseNote.at === pending.at
+                  ? {...pending, versions: baseNote.versions}
+                  : {...pending, id: newId()};
+                setDraft(target);
+                setUndoRecovery({before: draft, recovered: pending});
+                setPending(null);
+                setDirty(true);
+                requestAnimationFrame(() => body.current?.focus({preventScroll:true}));
+              }}>恢复到编辑区</button>
+              <button type="button" onClick={() => {
+                if (window.confirm("丢弃上次未保存的草稿？已保存记录不受影响。")) setPending(null);
+              }}>丢弃草稿</button>
+            </div>
+          </section>}
+          {undoRecovery && <div className="undo-bar">
+            <span role="status">已恢复到编辑区，原记录未改动。</span>
+            <button type="button" onClick={() => {
+              setPending(undoRecovery.recovered);
+              setDraft(undoRecovery.before);
+              setDirty(false);
+            }}>撤回恢复</button>
+          </div>}
           {deleted && <div className="undo-bar">
             <span role="status" id="deleted-note">已删除「{deleted.note.title}」。刷新或再次删除前可恢复已保存版本。</span>
             <button id="undo-delete" aria-describedby="deleted-note" onClick={() => writeOnce(undoDelete)}>撤销删除</button>
           </div>}
           <div className="note-desk"><section className="note-editor" aria-label="编辑记录">
+            <div className="paper-mark" aria-hidden="true">
+              <svg viewBox="0 0 44 44" width="42" height="42" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M9 4h20l7 7v28H9z"/><path d="M28 4v9h8M15 20h15M15 26h15M15 32h8"/></svg>
+            </div>
             <div className="note-meta">
             <label>
               <span className="field-caption">标题</span>
@@ -623,24 +720,52 @@ function Demo() {
               </select>
             </label>
             </div>
-            <div className="section-tools" role="group" aria-label="在正文末尾添加一行">
-              <span>在末尾添加</span>
-              {["材料","观察","下一步"].map(name =>
-                <button key={name} type="button" aria-label={"添加" + name} onClick={()=>appendSection(name)}>＋ {name}</button>
-              )}
-            </div>
-            <label>
-              记录正文
-              <textarea ref={body}
+            <div className="writing-area" onKeyDown={e => {
+              if (command && e.key === "Escape" && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                setCommand(null);
+                body.current?.focus();
+              }
+            }} onBlur={e => {
+              if (!e.currentTarget.contains(e.relatedTarget)) setCommand(null);
+            }}>
+              <label htmlFor="note-body">记录正文</label>
+              <textarea ref={body} id="note-body"
                 aria-label="记录正文"
                 aria-describedby="note-length"
                 rows={12}
                 maxLength={20000}
                 value={draft.notes}
-                onChange={(e) => edit({ notes: e.target.value })}
-                placeholder="写下你的想法，或用上方按钮分条记录。"
+                onChange={e => {
+                  const {value, selectionStart: pos} = e.currentTarget;
+                  edit({ notes: value });
+                  const input = e.nativeEvent as InputEvent;
+                  if (!input.isComposing && input.inputType === "insertText" && input.data === "/" &&
+                    (pos === 1 || value[pos - 2] === "\n") && (!value[pos] || value[pos] === "\n")) {
+                    setCommand({offset: pos - 1, index: 0});
+                  }
+                }}
+                onPointerDown={() => setCommand(null)}
+                onKeyDown={e => {
+                  if (!command || e.nativeEvent.isComposing) return;
+                  if (e.key === "Escape") return;
+                  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                    e.preventDefault();
+                    const step = e.key === "ArrowDown" ? 1 : -1;
+                    setCommand({...command, index: (command.index + sections.length + step) % sections.length});
+                  } else if (e.key === "Enter") {
+                    e.preventDefault();
+                    insertCommand(sections[command.index]!);
+                  } else if (e.key !== "Tab") setCommand(null);
+                }}
+                placeholder="写下你的想法，或在空行输入 / 分条记录。"
               />
-            </label>
+              {command && <div className="section-menu" role="group" aria-label="插入分条">
+                <span role="status">{sections[command.index]} · 回车插入</span>
+                {sections.map((name,i) => <button key={name} type="button" aria-pressed={command.index===i}
+                  onMouseDown={e=>e.preventDefault()} onClick={()=>insertCommand(name)}>{name}</button>)}
+              </div>}
+            </div>
             <p className="muted" id="note-length">
               {draft.notes.length.toLocaleString()} / 20,000 字符
             </p>
@@ -660,6 +785,14 @@ function Demo() {
                   另存为副本
                 </button>
               )}
+              <details className="file-tools" onKeyDown={e=>{
+                if (e.key !== "Escape" || !e.currentTarget.open) return;
+                e.preventDefault();
+                e.currentTarget.open = false;
+                e.currentTarget.querySelector("summary")?.focus();
+              }}>
+                <summary>文件与备份</summary>
+                <div>
               <button className="save-copy"
                 onClick={() =>
                   download(
@@ -706,15 +839,18 @@ function Demo() {
                 />
               </label>
               <button type="button" onClick={exportBackup} disabled={!!stored.error}>备份全部记录</button>
+                </div>
+              </details>
               {importing ? <button type="button" onClick={cancelImport}>取消导入</button> : null}
               {items.some((n) => n.id === draft.id) ? (
-                <button className="delete-record"
+                <button className="delete-record" aria-label="删除记录" title="删除记录"
                   onClick={() => {
                     if (window.confirm(dirty ? "删除这条本机记录并放弃未保存的编辑？" : "删除这条本机记录？建议先导出备份。")) {
                       writeOnce(() => {
                         try {
                           const index = items.findIndex(n=>n.id===draft.id);
                           persist(items.filter((n) => n.id !== draft.id));
+                          if (pending?.id === draft.id) setPending(null);
                           setDeleted({note:items[index]!,index});
                           setDraft(blank());
                           setDirty(false);
@@ -726,7 +862,7 @@ function Demo() {
                     }
                   }}
                 >
-                  删除记录
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>
                 </button>
               ) : null}
             </div>
@@ -745,6 +881,16 @@ function Demo() {
                 <button type="button" onClick={cancelImport}>取消</button>
               </div>
             </section>}
+            <div className="section-tools" role="group" aria-label="在正文末尾添加一行">
+              <span>在末尾添加</span>
+              {sections.map(name =>
+                <button key={name} type="button" aria-label={"添加" + name} onClick={()=>appendSection(name)}>＋ {name}</button>
+              )}
+            </div>
+          <section className="note-purpose" aria-label="页面用途">
+            <p>笔记仅保存在本机。换设备或清除数据前，请先备份。</p>
+            <span>按 Ctrl / ⌘ + S 保存</span>
+          </section>
             <p id="note-status" tabIndex={-1} role="status" aria-busy={importing}>{message}</p>
             </section><div className="inspector-wrap"><button className="inspector-toggle" aria-label="提纲、预览与旧版本" aria-expanded={inspectorExpanded} aria-controls="note-inspector" type="button" onClick={() => setInspectorExpanded(!inspectorExpanded)}>提纲、预览与旧版本</button><aside id="note-inspector" className="note-inspector" hidden={compact && !inspectorExpanded} aria-label="笔记提纲与历史版本"><section className="structured-note" aria-label="笔记提纲">
               <h3 id="note-summary-heading" tabIndex={-1}>笔记提纲</h3>
@@ -760,7 +906,12 @@ function Demo() {
                   ] as const
                 ).map((group) => (
                   <article key={group.key}>
-                    <h4>{group.title}</h4>
+                    <h4><button className="outline-jump" type="button"
+                      onClick={() => visitSection(group.key, group.key === "observations" ? "观察" : group.title)}
+                      title={summary[group.key].length ? "定位下一条" : "添加到正文"}
+                      aria-label={(summary[group.key].length ? "定位下一条" : "添加到正文") + group.title}>
+                      {group.title}<span aria-hidden="true">{summary[group.key].length || "＋"}</span>
+                    </button></h4>
                     {summary[group.key].length ? (
                       <ul>
                         <SummaryLines lines={summary[group.key]} list />

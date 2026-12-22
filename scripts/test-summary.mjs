@@ -78,3 +78,10 @@ assert.equal(searchNotes(notes, " [A].* ")[0].hit.index, 3);
 assert.equal(searchNotes(notes, "研习")[0].hit, null);
 assert.equal(searchNotes(notes, "(.*)").length, 0);
 assert.equal(searchNotes(notes, " ").length, 1);
+
+const repeated = "材料：春天🌱  \n  观察：春天🌱\n春天🌱\n下一步：再读";
+const offsets = [];
+summarizeNote(repeated, (group, start, end) => {
+  if (group === "observations") offsets.push([start, repeated.slice(start, end)]);
+});
+assert.deepEqual(offsets, [[repeated.indexOf("春天", 8), "春天🌱"], [repeated.lastIndexOf("春天"), "春天🌱"]]);
