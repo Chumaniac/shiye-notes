@@ -210,8 +210,7 @@ main .note-purpose { display:flex; justify-content:space-between; gap:8px; flex-
   [data-writing=true] :is(.app-sidebar,.inspector-wrap,.help,.note-purpose) { display:none }
   [data-writing=true] .note-desk { grid-template-columns:minmax(0,1fr); max-width:800px; margin:auto }
   [data-writing=true] .note-editor textarea { height:52vh }
-  [data-writing=true] .editor-save-actions > :not(.primary,.save-copy) { display:none }
-  [data-writing=true] .editor-save-actions .save-copy { grid-column:1/-1; justify-self:center; border-color:transparent }
+  [data-writing=true] .editor-save-actions > :not(.primary,.file-tools) { display:none }
   [data-writing=true] main#content { background:var(--tool-surface) }
   [data-writing=true] .note-editor { border:none; box-shadow:none }
 }
@@ -279,9 +278,6 @@ main .note-purpose { display:flex; justify-content:space-between; gap:8px; flex-
   @media(min-width:1101px) {
     .workspace-shell[data-writing=false] { grid-template-columns:234px minmax(0,1fr) }
     .note-desk { grid-template-columns:minmax(0,1fr) minmax(245px,26%); gap:clamp(20px,3vw,56px); max-width:1280px; margin:auto }
-    .note-editor .editor-save-actions { grid-template-columns:repeat(4,minmax(0,1fr)); }
-    .note-editor .editor-save-actions button.primary { grid-column:span 2; }
-    .note-editor .editor-save-actions button.duplicate-record { grid-column:span 2; }
   }
   @media(max-width:720px) {
     .paper-mark { display:none }
@@ -291,3 +287,35 @@ main .note-purpose { display:flex; justify-content:space-between; gap:8px; flex-
   }
 }
 @media print { .paper-mark { display:none } }
+
+@media screen {
+  .writing-area { position:relative; min-width:0; display:grid; gap:8px }
+  .writing-area label { font-size:12px; color:var(--tool-muted) }
+  .writing-area #note-body { width:100%; min-width:0; padding:12px 4px; font-size:17px; caret-color:var(--tool-accent); outline:none }
+  .writing-area #note-body:focus { border-color:var(--tool-accent); box-shadow:inset 0 1px var(--tool-accent) }
+  .writing-area:has(.section-menu) #note-body { padding-bottom:100px }
+  .section-menu { display:flex; flex-wrap:wrap; align-items:center; gap:4px; position:absolute; bottom:12px; left:0; max-width:100%; background:var(--tool-surface); border:1px solid var(--tool-line); border-radius:12px; padding:6px; box-shadow:0 8px 26px color-mix(in srgb,var(--tool-ink) 12%,transparent) }
+  .section-menu span { padding-inline:8px; font-size:12px; color:var(--tool-muted) }
+  .section-menu button { background:transparent; border:0; min-height:40px; font-size:14px }
+  .section-menu button:is(:hover,[aria-pressed=true]) { background:var(--tool-soft); color:var(--tool-accent) }
+  .note-editor #note-length { margin-top:-8px; text-align:right; font-variant-numeric:tabular-nums }
+  .note-editor .editor-save-actions { display:flex; align-items:flex-start; flex-wrap:wrap; gap:6px }
+  .note-editor .editor-save-actions > button { flex:none; min-height:44px; padding-inline:14px }
+  .note-editor .editor-save-actions button.primary { min-width:104px }
+  .note-editor .editor-save-actions button.delete-record { display:inline-grid; place-items:center; margin-inline-start:auto; width:42px; padding:0; background:transparent }
+  .editor-save-actions .file-tools { font-size:13px; margin:0; padding:0; border:0; position:relative }
+  .file-tools summary { cursor:pointer; border-radius:8px; padding:0 10px; min-height:44px; display:flex; gap:8px; align-items:center; font-weight:500 }
+  .file-tools summary::after { content:""; border:solid currentColor; border-width:0 1px 1px 0; width:6px; height:6px; transform:rotate(45deg) translateY(-2px) }
+  .file-tools[open] summary::after { transform:rotate(225deg) }
+  .file-tools summary:hover, .file-tools[open] summary { background:var(--tool-soft) }
+  .editor-save-actions .file-tools[open] { order:3; flex-basis:100% }
+  .note-editor .editor-save-actions .file-tools:not([open]) { flex:none }
+  .file-tools > div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-top:6px }
+  @media(max-width:560px) {
+    .note-editor .editor-save-actions > button { padding-inline:9px }
+    .note-editor .editor-save-actions button.primary { min-width:80px }
+    .file-tools summary { padding-inline:6px }
+    .section-menu span { flex-basis:100% }
+    .section-menu button { min-height:44px; flex:auto }
+  }
+}

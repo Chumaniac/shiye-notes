@@ -190,7 +190,9 @@ const SummaryList = React.memo(function SummaryList({lines}: {lines: string[]}) 
   return <>{lines.map((line, index) => <li key={index}>{line}</li>)}</>;
 }, (a, b) => a.lines.length === b.lines.length && a.lines.every((line, i) => line === b.lines[i]));
 
+const sections = ["材料", "观察", "下一步"] as const;
 function Demo() {
+  const [command, setCommand] = useState<{offset:number; index:number} | null>(null);
   const [writing, setWriting] = useState(false);
   const [deleted, setDeleted] = useState<{note: Note; index:number} | null>(null);
   React.useLayoutEffect(() => {
@@ -245,12 +247,18 @@ function Demo() {
     setImporting(false);
     setBackup(null);
     setMessage("");
-    requestAnimationFrame(() => document.getElementById("record-import")?.focus());
+    requestAnimationFrame(() => {
+      const input = document.getElementById("record-import");
+      const details = input?.closest("details");
+      if (details) details.open = true;
+      input?.focus();
+    });
   }
   function setDraft(next: Note) {
     if (importPending.current) setMessage("导入已取消。");
     stopReading();
     setImporting(false);
+    setCommand(null);
     commitDraft(next);
   }
   const {summary, ranges} = useMemo(() => {
@@ -278,6 +286,19 @@ function Demo() {
     setDraft({ ...draft, ...patch });
     setDirty(true);
   };
+  function insertCommand(name: string) {
+    if (!command || !body.current || draft.notes[command.offset] !== "/") return;
+    const field = body.current;
+    const label = name + "：";
+    if (draft.notes.length - 1 + label.length > field.maxLength) {
+      setCommand(null);
+      setMessage("剩余字数不足，请先删减正文再添加。");
+      return;
+    }
+    field.focus();
+    field.setRangeText(label, command.offset, command.offset + 1, "end");
+    edit({ notes: field.value });
+  }
   function appendSection(name: string) {
     const line = draft.notes && !draft.notes.endsWith("\n") ? "\n" : "";
     const notes = draft.notes + line + name + "：";
@@ -395,7 +416,7 @@ function Demo() {
   }
   useEffect(() => {
     const handleSave = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && writing && !event.isComposing) setWriting(false);
+      if (event.key === "Escape" && writing && !event.isComposing && !event.defaultPrevented) setWriting(false);
       if (event.isComposing || event.altKey || event.shiftKey || !(event.metaKey || event.ctrlKey)) return;
       const key = event.key.toLowerCase();
       if (key === "s") {
@@ -644,22 +665,56 @@ function Demo() {
             </div>
             <div className="section-tools" role="group" aria-label="在正文末尾添加一行">
               <span>在末尾添加</span>
-              {["材料","观察","下一步"].map(name =>
+              {sections.map(name =>
                 <button key={name} type="button" aria-label={"添加" + name} onClick={()=>appendSection(name)}>＋ {name}</button>
               )}
             </div>
-            <label>
-              记录正文
-              <textarea ref={body}
+            <div className="writing-area" onKeyDown={e => {
+              if (command && e.key === "Escape" && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                setCommand(null);
+                body.current?.focus();
+              }
+            }} onBlur={e => {
+              if (!e.currentTarget.contains(e.relatedTarget)) setCommand(null);
+            }}>
+              <label htmlFor="note-body">记录正文</label>
+              <textarea ref={body} id="note-body"
                 aria-label="记录正文"
                 aria-describedby="note-length"
                 rows={12}
                 maxLength={20000}
                 value={draft.notes}
-                onChange={(e) => edit({ notes: e.target.value })}
-                placeholder="写下你的想法，或用上方按钮分条记录。"
+                onChange={e => {
+                  const {value, selectionStart: pos} = e.currentTarget;
+                  edit({ notes: value });
+                  const input = e.nativeEvent as InputEvent;
+                  if (!input.isComposing && input.inputType === "insertText" && input.data === "/" &&
+                    (pos === 1 || value[pos - 2] === "\n") && (!value[pos] || value[pos] === "\n")) {
+                    setCommand({offset: pos - 1, index: 0});
+                  }
+                }}
+                onPointerDown={() => setCommand(null)}
+                onKeyDown={e => {
+                  if (!command || e.nativeEvent.isComposing) return;
+                  if (e.key === "Escape") return;
+                  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                    e.preventDefault();
+                    const step = e.key === "ArrowDown" ? 1 : -1;
+                    setCommand({...command, index: (command.index + sections.length + step) % sections.length});
+                  } else if (e.key === "Enter") {
+                    e.preventDefault();
+                    insertCommand(sections[command.index]!);
+                  } else if (e.key !== "Tab") setCommand(null);
+                }}
+                placeholder="写下你的想法，或在空行输入 / 分条记录。"
               />
-            </label>
+              {command && <div className="section-menu" role="group" aria-label="插入分条">
+                <span role="status">{sections[command.index]} · 回车插入</span>
+                {sections.map((name,i) => <button key={name} type="button" aria-pressed={command.index===i}
+                  onMouseDown={e=>e.preventDefault()} onClick={()=>insertCommand(name)}>{name}</button>)}
+              </div>}
+            </div>
             <p className="muted" id="note-length">
               {draft.notes.length.toLocaleString()} / 20,000 字符
             </p>
@@ -679,6 +734,14 @@ function Demo() {
                   另存为副本
                 </button>
               )}
+              <details className="file-tools" onKeyDown={e=>{
+                if (e.key !== "Escape" || !e.currentTarget.open) return;
+                e.preventDefault();
+                e.currentTarget.open = false;
+                e.currentTarget.querySelector("summary")?.focus();
+              }}>
+                <summary>文件与备份</summary>
+                <div>
               <button className="save-copy"
                 onClick={() =>
                   download(
@@ -725,9 +788,11 @@ function Demo() {
                 />
               </label>
               <button type="button" onClick={exportBackup} disabled={!!stored.error}>备份全部记录</button>
+                </div>
+              </details>
               {importing ? <button type="button" onClick={cancelImport}>取消导入</button> : null}
               {items.some((n) => n.id === draft.id) ? (
-                <button className="delete-record"
+                <button className="delete-record" aria-label="删除记录" title="删除记录"
                   onClick={() => {
                     if (window.confirm(dirty ? "删除这条本机记录并放弃未保存的编辑？" : "删除这条本机记录？建议先导出备份。")) {
                       writeOnce(() => {
@@ -745,7 +810,7 @@ function Demo() {
                     }
                   }}
                 >
-                  删除记录
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>
                 </button>
               ) : null}
             </div>
