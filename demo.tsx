@@ -222,19 +222,35 @@ function Demo() {
     [recordsExpanded, setRecordsExpanded] = useState(false),
     [inspectorExpanded, setInspectorExpanded] = useState(false);
   const [pending, setPending] = useState(readRecovery);
+  const recoveryPanel = useRef<HTMLDetailsElement>(null);
+  function closeRecovery(refocus = false) {
+    const panel = recoveryPanel.current;
+    if (!panel?.open) return;
+    panel.open = false;
+    if (refocus) panel.querySelector('summary')?.focus({preventScroll:true});
+  }
   const [undoRecovery, setUndoRecovery] = useState<{before: Note; recovered: Note} | null>(null);
   const [storageIssue, setStorageIssue] = useState(false);
+  // The page can close between the storage write and React cleaning up the old pagehide listener.
+  const savedDraft = useRef<Note | null>(null);
+  function clearStoredDraft() {
+    try {
+      sessionStorage.removeItem(recoveryKey);
+      setStorageIssue(false);
+    } catch { setStorageIssue(true); }
+  }
   const baseNote = pending && items.find(n => n.id === pending.id);
   useEffect(() => {
     if (pending) return; // Only an explicit choice may replace the pending copy.
+    savedDraft.current = null;
+    if (!dirty) { clearStoredDraft(); return; }
     const flush = () => {
+      if (savedDraft.current === draft) return;
       try {
-        if (dirty) sessionStorage.setItem(recoveryKey, JSON.stringify({...draft, versions: []}));
-        else sessionStorage.removeItem(recoveryKey);
+        sessionStorage.setItem(recoveryKey, JSON.stringify({...draft, versions: []}));
         setStorageIssue(false);
       } catch { setStorageIssue(true); }
     };
-    if (!dirty) { flush(); return; }
     const timer = window.setTimeout(flush, 220);
     window.addEventListener("pagehide", flush);
     return () => { clearTimeout(timer); window.removeEventListener("pagehide", flush); };
@@ -248,7 +264,7 @@ function Demo() {
   }, []);
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
-      if (dirty) {
+      if (dirty && !savedDraft.current) {
         e.preventDefault();
         e.returnValue = "";
       }
@@ -363,8 +379,9 @@ function Demo() {
     }
   };
   const writePending = useRef(false);
+  const [saving, setSaving] = useState(false);
   // Serialize the read/check/write across tabs. Never queue a stale edit for later.
-  function writeOnce(commit: () => void) {
+  function writeOnce(commit: () => void, savingRecord = false) {
     if (writePending.current) return;
     if (!navigator.locks) {
       commit(); // Older browsers still compare the saved snapshot in persist().
@@ -372,6 +389,7 @@ function Demo() {
     }
     const ticket = importGeneration.current;
     writePending.current = true;
+    if (savingRecord) setSaving(true);
     void navigator.locks.request(key, { ifAvailable: true }, lock => {
       if (ticket !== importGeneration.current) {
         setMessage("内容已变化，本次未写入。请核对后重试。");
@@ -381,7 +399,10 @@ function Demo() {
         commit();
       }
     }).catch(() => setMessage("无法写入本机，请先下载当前草稿。"))
-      .finally(() => { writePending.current = false; });
+      .finally(() => {
+        writePending.current = false;
+        if (savingRecord) setSaving(false);
+      });
   }
   const persist = (next: Note[]) => {
     if (stored.error) throw Error(stored.error);
@@ -430,6 +451,10 @@ function Demo() {
         versions: asCopy ? [] : versions,
       };
       persist([n, ...items.filter((x) => x.id !== n.id)]);
+      if (!pending) {
+        savedDraft.current = draft;
+        clearStoredDraft();
+      }
       if (asCopy) {
         setQuery("");
         setCompared(null);
@@ -450,7 +475,7 @@ function Demo() {
       const key = event.key.toLowerCase();
       if (key === "s") {
         event.preventDefault();
-        if (dirty && !event.repeat) writeOnce(save);
+        if (dirty && !event.repeat) writeOnce(save, true);
       } else if (key === "k") {
         event.preventDefault();
         setWriting(false);
@@ -642,7 +667,7 @@ function Demo() {
           <header className="workspace-bar">
             <div className="editor-heading">
               <h1 id="record-title" tabIndex={-1}>我的笔记</h1>
-              <span>{dirty ? "尚未保存" : items.some((item) => item.id === draft.id) ? "已保存" : "新建"}</span>
+              <span role="status">{saving ? "正在保存…" : dirty ? (undoRecovery ? "已恢复 · 未保存" : "尚未保存") : items.some((item) => item.id === draft.id) ? "已保存" : "新建"}</span>
             </div>
             <button className="writing-toggle" type="button" disabled={importing || !!backup} aria-pressed={writing} onClick={() => {
               setWriting(!writing);
@@ -658,10 +683,23 @@ function Demo() {
           <main id="content" tabIndex={-1}>
 
           {storageIssue && <p role="alert">标签页暂存不可用，请保存记录或下载副本。</p>}
+          {deleted && <div className="undo-bar">
+            <span role="status" id="deleted-note">已删除「{deleted.note.title}」。刷新或再次删除前可恢复已保存版本。</span>
+            <button id="undo-delete" aria-describedby="deleted-note" onClick={() => writeOnce(undoDelete)}>撤销删除</button>
+          </div>}
+          <div className="note-desk" onKeyDown={e => {
+            if (e.key === "Escape" && !e.nativeEvent.isComposing && !e.defaultPrevented && recoveryPanel.current?.open) {
+              e.preventDefault();
+              closeRecovery(recoveryPanel.current.contains(document.activeElement));
+            }
+          }}>
           {pending && <section className="draft-recovery" aria-label="恢复未保存的草稿">
             <strong>上次未保存 · {pending.title || "未命名"}</strong>
-            <details><summary>查看草稿差异</summary>
-              <VersionComparison previous={baseNote?.notes || ""} current={pending.notes}/>
+            <details ref={recoveryPanel}><summary>查看草稿差异</summary>
+              <div className="draft-diff" aria-label="草稿与已保存版本对照">
+                <button className="close-diff" type="button" onClick={() => closeRecovery(true)}>收起对照</button>
+                <VersionComparison previous={baseNote?.notes || ""} current={pending.notes}/>
+              </div>
             </details>
             {dirty && <p>请先保存当前编辑，再恢复上次草稿。暂存已暂停。</p>}
             <div className="actions">
@@ -674,14 +712,19 @@ function Demo() {
                 setUndoRecovery({before: draft, recovered: pending});
                 setPending(null);
                 setDirty(true);
-                requestAnimationFrame(() => body.current?.focus({preventScroll:true}));
+                requestAnimationFrame(() => {
+                  const field = body.current;
+                  if (!field) return;
+                  field.focus({preventScroll:true});
+                  field.setSelectionRange(field.value.length, field.value.length);
+                });
               }}>恢复到编辑区</button>
               <button type="button" onClick={() => {
                 if (window.confirm("丢弃上次未保存的草稿？已保存记录不受影响。")) setPending(null);
               }}>丢弃草稿</button>
             </div>
           </section>}
-          {undoRecovery && <div className="undo-bar">
+          {undoRecovery && <div className="undo-bar recovery-undo">
             <span role="status">已恢复到编辑区，原记录未改动。</span>
             <button type="button" onClick={() => {
               setPending(undoRecovery.recovered);
@@ -689,11 +732,7 @@ function Demo() {
               setDirty(false);
             }}>撤回恢复</button>
           </div>}
-          {deleted && <div className="undo-bar">
-            <span role="status" id="deleted-note">已删除「{deleted.note.title}」。刷新或再次删除前可恢复已保存版本。</span>
-            <button id="undo-delete" aria-describedby="deleted-note" onClick={() => writeOnce(undoDelete)}>撤销删除</button>
-          </div>}
-          <div className="note-desk"><section className="note-editor" aria-label="编辑记录">
+          <section className="note-editor" aria-label="编辑记录" onFocus={() => closeRecovery()}>
             <div className="paper-mark" aria-hidden="true">
               <svg viewBox="0 0 44 44" width="42" height="42" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M9 4h20l7 7v28H9z"/><path d="M28 4v9h8M15 20h15M15 26h15M15 32h8"/></svg>
             </div>
@@ -773,15 +812,16 @@ function Demo() {
               <button
                 className="primary"
                 data-desktop-save="record"
-                onClick={() => writeOnce(save)}
-                disabled={!dirty || !!stored.error}
+                onClick={() => writeOnce(save, true)}
+                aria-busy={saving}
+                disabled={saving || !dirty || !!stored.error}
               >
-                保存记录
+                {saving ? "正在保存…" : "保存记录"}
               </button>
               {items.some(n => n.id === draft.id) && (
                 <button type="button" className="duplicate-record"
-                  disabled={!!stored.error}
-                  onClick={() => writeOnce(() => save(true))}>
+                  disabled={saving || !!stored.error}
+                  onClick={() => writeOnce(() => save(true), true)}>
                   另存为副本
                 </button>
               )}
