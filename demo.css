@@ -345,3 +345,43 @@ main .note-purpose { display:flex; justify-content:space-between; gap:8px; flex-
   .note-editor .writing-area #note-body { height:clamp(238px,38dvh,460px); padding:12px 0 }
 }
 @media print { .draft-recovery { display:none } }
+
+@media screen {
+  .note-desk .draft-recovery { min-width:0; margin:0; border:1px solid var(--tool-line); border-radius:10px; font-size:14px }
+  .draft-recovery summary { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--tool-accent) }
+  .draft-recovery summary::before { content:"＋" }
+  .draft-recovery details[open] summary::before { content:"−" }
+  .draft-recovery .actions button { padding-inline:12px; font-size:13px }
+  .draft-diff .close-diff { display:none }
+  .note-desk > .undo-bar { grid-column:1/-1; margin:0 }
+  .note-desk .writing-area #note-body { background:transparent; box-shadow:none; border:0; border-radius:0 }
+  .note-desk .writing-area #note-body:focus { box-shadow:inset 0 -2px var(--tool-accent) }
+}
+@media screen and (min-width:1101px) {
+  [data-writing=false] .note-desk:has(.draft-recovery) { grid-template-rows:auto 1fr; row-gap:14px }
+  [data-writing=false] .note-desk:has(.draft-recovery) .note-editor { grid-area:1/1/3/2 }
+  [data-writing=false] .note-desk .draft-recovery { grid-column:2;align-self:start }
+  [data-writing=false] .note-desk:has(.draft-recovery) .inspector-wrap { grid-column:2 }
+  .note-desk .draft-recovery .version-comparison { grid-template-columns:minmax(0,1fr) }
+}
+@media screen and (max-width:1100px) {
+  .note-desk .draft-recovery { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:5px; padding:6px 10px 10px }
+  .note-desk .draft-recovery strong { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:13px }
+  .draft-recovery .actions,.draft-recovery p { grid-column:1/-1 }
+  .draft-recovery .actions button { flex:1; min-height:42px }
+  .draft-recovery details { margin:0 }
+  .draft-recovery .draft-diff { position:fixed; bottom:0; left:0; right:0; z-index:9; margin:auto; padding:0 18px max(16px,env(safe-area-inset-bottom)); max-width:600px; max-height:39dvh; overflow:auto; background:var(--tool-surface); border:1px solid var(--tool-line); border-radius:16px 16px 0 0; box-shadow:0 -8px 34px color-mix(in srgb,var(--tool-ink) 11%,transparent) }
+  .draft-diff .close-diff { display:block; position:sticky; top:0; width:100%; min-height:42px; background:var(--tool-surface); text-align:right }
+  .draft-diff .version-comparison pre { max-height:none }
+  .note-desk:has(.draft-recovery details[open]) { padding-bottom:40dvh }
+}
+
+@media screen {
+  .draft-recovery summary { cursor:pointer; min-height:36px }
+  .draft-recovery summary:focus-visible { outline:2px solid var(--tool-focus); outline-offset:2px; border-radius:5px }
+  .draft-recovery .version-comparison pre { overflow-wrap:anywhere; white-space:pre-wrap; tab-size:2 }
+  .draft-recovery .draft-diff { overscroll-behavior:contain }
+}
+@media screen and (max-width:720px) {
+  .note-desk .draft-recovery .actions button { min-height:44px; padding-inline:6px }
+}
