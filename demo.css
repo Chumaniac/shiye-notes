@@ -319,3 +319,29 @@ main .note-purpose { display:flex; justify-content:space-between; gap:8px; flex-
     .section-menu button { min-height:44px; flex:auto }
   }
 }
+
+@media screen {
+  .draft-recovery { background:var(--tool-soft); border-radius:12px; padding:16px; margin-bottom:16px; overflow-wrap:anywhere }
+  .draft-recovery details { margin:10px 0; padding:0; border:0 }
+  .draft-recovery summary { min-height:38px; cursor:pointer }
+  .draft-recovery .actions { display:flex; gap:8px; flex-wrap:wrap }
+  .draft-recovery .actions button { min-height:44px }
+  .note-editor .note-purpose { margin:0; padding-block:6px; color:var(--tool-muted) }
+  .note-editor .paper-mark { display:none }
+  .note-editor .writing-area label { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  .note-editor .writing-area #note-body { height:clamp(290px,44vh,620px); line-height:1.95 }
+  .note-editor .section-tools { padding-top:10px; border-top:1px solid var(--tool-line) }
+}
+@media screen and (max-width:720px) {
+  .workspace-shell[data-writing=false] .app-sidebar { display:grid; grid-template-columns:1fr auto; align-items:center; gap:6px 10px; padding:9px 16px }
+  .app-sidebar .app-brand,.app-sidebar .records-toggle,.app-sidebar .sidebar-actions { margin:0; width:auto }
+  .app-sidebar .app-brand { padding:0 }
+  .app-sidebar .app-brand small { display:none }
+  .app-sidebar .records-toggle { grid-area:1/2; min-height:42px; padding:6px 10px }
+  .app-sidebar .sidebar-actions, .app-sidebar .record-browser { grid-column:1/-1 }
+  .app-sidebar .sidebar-actions button { min-height:40px; padding-block:5px }
+  .workspace-shell main#content { padding:14px 18px }
+  .note-desk .note-editor { gap:10px }
+  .note-editor .writing-area #note-body { height:clamp(238px,38dvh,460px); padding:12px 0 }
+}
+@media print { .draft-recovery { display:none } }

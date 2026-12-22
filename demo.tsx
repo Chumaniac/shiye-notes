@@ -191,6 +191,16 @@ const SummaryList = React.memo(function SummaryList({lines}: {lines: string[]}) 
 }, (a, b) => a.lines.length === b.lines.length && a.lines.every((line, i) => line === b.lines[i]));
 
 const sections = ["材料", "观察", "下一步"] as const;
+// Keep one unfinished note per tab, separate from durable records and history.
+const recoveryKey = key + ".tab-draft";
+function readRecovery(): Note | null {
+  try {
+    const raw = sessionStorage.getItem(recoveryKey);
+    if (!raw || raw.length > 130000) return null;
+    const value = JSON.parse(raw);
+    return valid(value) && !value.versions.length ? copyRecord(value) : null;
+  } catch { return null; }
+}
 function Demo() {
   const [command, setCommand] = useState<{offset:number; index:number} | null>(null);
   const [writing, setWriting] = useState(false);
@@ -211,6 +221,24 @@ function Demo() {
     [compact, setCompact] = useState(false),
     [recordsExpanded, setRecordsExpanded] = useState(false),
     [inspectorExpanded, setInspectorExpanded] = useState(false);
+  const [pending, setPending] = useState(readRecovery);
+  const [undoRecovery, setUndoRecovery] = useState<{before: Note; recovered: Note} | null>(null);
+  const [storageIssue, setStorageIssue] = useState(false);
+  const baseNote = pending && items.find(n => n.id === pending.id);
+  useEffect(() => {
+    if (pending) return; // Only an explicit choice may replace the pending copy.
+    const flush = () => {
+      try {
+        if (dirty) sessionStorage.setItem(recoveryKey, JSON.stringify({...draft, versions: []}));
+        else sessionStorage.removeItem(recoveryKey);
+        setStorageIssue(false);
+      } catch { setStorageIssue(true); }
+    };
+    if (!dirty) { flush(); return; }
+    const timer = window.setTimeout(flush, 220);
+    window.addEventListener("pagehide", flush);
+    return () => { clearTimeout(timer); window.removeEventListener("pagehide", flush); };
+  }, [dirty, draft, pending]);
   const { theme, toggle: toggleTheme } = useTheme();
   useEffect(() => {
     const media = window.matchMedia("(max-width: 720px)");
@@ -259,6 +287,7 @@ function Demo() {
     stopReading();
     setImporting(false);
     setCommand(null);
+    setUndoRecovery(null);
     commitDraft(next);
   }
   const {summary, ranges} = useMemo(() => {
@@ -628,10 +657,38 @@ function Demo() {
             : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>}</button></header>
           <main id="content" tabIndex={-1}>
 
-          <section className="note-purpose" aria-label="页面用途">
-            <p>笔记仅保存在本机。换设备或清除数据前，请先备份。</p>
-            <span>按 Ctrl / ⌘ + S 保存</span>
-          </section>
+          {storageIssue && <p role="alert">标签页暂存不可用，请保存记录或下载副本。</p>}
+          {pending && <section className="draft-recovery" aria-label="恢复未保存的草稿">
+            <strong>上次未保存 · {pending.title || "未命名"}</strong>
+            <details><summary>查看草稿差异</summary>
+              <VersionComparison previous={baseNote?.notes || ""} current={pending.notes}/>
+            </details>
+            {dirty && <p>请先保存当前编辑，再恢复上次草稿。暂存已暂停。</p>}
+            <div className="actions">
+              <button className="primary" type="button" disabled={dirty} onClick={() => {
+                // If another tab saved a newer version, restore into a separate note.
+                const target = baseNote && baseNote.at === pending.at
+                  ? {...pending, versions: baseNote.versions}
+                  : {...pending, id: newId()};
+                setDraft(target);
+                setUndoRecovery({before: draft, recovered: pending});
+                setPending(null);
+                setDirty(true);
+                requestAnimationFrame(() => body.current?.focus({preventScroll:true}));
+              }}>恢复到编辑区</button>
+              <button type="button" onClick={() => {
+                if (window.confirm("丢弃上次未保存的草稿？已保存记录不受影响。")) setPending(null);
+              }}>丢弃草稿</button>
+            </div>
+          </section>}
+          {undoRecovery && <div className="undo-bar">
+            <span role="status">已恢复到编辑区，原记录未改动。</span>
+            <button type="button" onClick={() => {
+              setPending(undoRecovery.recovered);
+              setDraft(undoRecovery.before);
+              setDirty(false);
+            }}>撤回恢复</button>
+          </div>}
           {deleted && <div className="undo-bar">
             <span role="status" id="deleted-note">已删除「{deleted.note.title}」。刷新或再次删除前可恢复已保存版本。</span>
             <button id="undo-delete" aria-describedby="deleted-note" onClick={() => writeOnce(undoDelete)}>撤销删除</button>
@@ -662,12 +719,6 @@ function Demo() {
                 <option>命盘</option>
               </select>
             </label>
-            </div>
-            <div className="section-tools" role="group" aria-label="在正文末尾添加一行">
-              <span>在末尾添加</span>
-              {sections.map(name =>
-                <button key={name} type="button" aria-label={"添加" + name} onClick={()=>appendSection(name)}>＋ {name}</button>
-              )}
             </div>
             <div className="writing-area" onKeyDown={e => {
               if (command && e.key === "Escape" && !e.nativeEvent.isComposing) {
@@ -799,6 +850,7 @@ function Demo() {
                         try {
                           const index = items.findIndex(n=>n.id===draft.id);
                           persist(items.filter((n) => n.id !== draft.id));
+                          if (pending?.id === draft.id) setPending(null);
                           setDeleted({note:items[index]!,index});
                           setDraft(blank());
                           setDirty(false);
@@ -829,6 +881,16 @@ function Demo() {
                 <button type="button" onClick={cancelImport}>取消</button>
               </div>
             </section>}
+            <div className="section-tools" role="group" aria-label="在正文末尾添加一行">
+              <span>在末尾添加</span>
+              {sections.map(name =>
+                <button key={name} type="button" aria-label={"添加" + name} onClick={()=>appendSection(name)}>＋ {name}</button>
+              )}
+            </div>
+          <section className="note-purpose" aria-label="页面用途">
+            <p>笔记仅保存在本机。换设备或清除数据前，请先备份。</p>
+            <span>按 Ctrl / ⌘ + S 保存</span>
+          </section>
             <p id="note-status" tabIndex={-1} role="status" aria-busy={importing}>{message}</p>
             </section><div className="inspector-wrap"><button className="inspector-toggle" aria-label="提纲、预览与旧版本" aria-expanded={inspectorExpanded} aria-controls="note-inspector" type="button" onClick={() => setInspectorExpanded(!inspectorExpanded)}>提纲、预览与旧版本</button><aside id="note-inspector" className="note-inspector" hidden={compact && !inspectorExpanded} aria-label="笔记提纲与历史版本"><section className="structured-note" aria-label="笔记提纲">
               <h3 id="note-summary-heading" tabIndex={-1}>笔记提纲</h3>
