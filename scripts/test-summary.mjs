@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { summarizeNote } from "../demo-summary.ts";
+import { summarizeNote, outlineMarkdown } from "../demo-summary.ts";
 const result = summarizeNote(
   "材料：合成阅读材料\n\n观察：保留原话\n补充观察\n\n下一步：周五核对",
 );
@@ -85,3 +85,5 @@ summarizeNote(repeated, (group, start, end) => {
   if (group === "observations") offsets.push([start, repeated.slice(start, end)]);
 });
 assert.deepEqual(offsets, [[repeated.indexOf("春天", 8), "春天🌱"], [repeated.lastIndexOf("春天"), "春天🌱"]]);
+assert.match(outlineMarkdown("",result), /## 下一步\n\n- \[ \] 周五核对/);
+assert.ok(!outlineMarkdown("书", summarizeNote("材料：<img src=x>")).includes("<img"));

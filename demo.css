@@ -457,3 +457,11 @@ main .note-purpose { display:flex; justify-content:space-between; gap:8px; flex-
   }
 }
 @media print { .page-tools,.reading-sheet,.example-start {display:none} }
+
+.note-inspector .note-summary-grid .entry-jump {
+  display:block;width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere;
+  font:inherit;color:inherit;line-height:1.65;padding:5px 4px;background:transparent;border:0;border-radius:4px;
+}
+.note-inspector .entry-jump:is(:hover,:focus-visible) {color:var(--tool-accent);text-decoration:underline;text-underline-offset:4px}
+.note-inspector .structured-note .export-outline {background:var(--tool-soft);color:var(--tool-accent);border:1px solid var(--tool-line);font-size:13px;width:100%;min-height:42px;margin:12px 0}
+@media print { .export-outline {display:none} }

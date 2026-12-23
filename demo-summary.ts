@@ -54,3 +54,20 @@ export function searchNotes<T extends {title:string;kind:string;notes:string}>(i
     return hit || literal.test(note.title) || literal.test(note.kind) ? [{note,hit}] : [];
   });
 }
+
+// Export a reading outline, not a backup. Keep user text literal in Markdown readers.
+export function outlineMarkdown(title: string, note: NoteSummary): string {
+  const literal = (s: string) => s.replace(/[\\`*_{}[\]()#+.!|~-]/g, "\\$&")
+    .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  const sections = [
+    ["资料来源", note.sources, "- "],
+    ["观察与问题", note.observations, "- "],
+    ["下一步", note.nextSteps, "- [ ] "],
+    ["其他记录", note.paragraphs, "- "],
+  ] as const;
+  const blocks = ["# " + literal(title.trim() || "无标题笔记")];
+  for (const [heading, lines, prefix] of sections) {
+    if (lines.length) blocks.push("## " + heading + "\n\n" + lines.map(line => prefix + literal(line)).join("\n"));
+  }
+  return blocks.join("\n\n") + "\n";
+}

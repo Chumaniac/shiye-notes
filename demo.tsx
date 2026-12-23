@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import "./src/styles.css";
 import "./demo.css";
 const brandMark = new URL("./src/shiye.svg", import.meta.url).href;
-import { summarizeNote, searchNotes } from "./demo-summary";
+import { summarizeNote, searchNotes, outlineMarkdown } from "./demo-summary";
 type Note = {
   id: string;
   title: string;
@@ -208,7 +208,7 @@ function SummaryLines({lines, list = false}: {lines: string[]; list?: boolean}) 
   return blocks;
 }
 const SummaryList = React.memo(function SummaryList({lines}: {lines: string[]}) {
-  return <>{lines.map((line, index) => <li key={index}>{line}</li>)}</>;
+  return <>{lines.map((line, index) => <li key={index}><button className="entry-jump" type="button" title="定位到正文">{line}</button></li>)}</>;
 }, (a, b) => a.lines.length === b.lines.length && a.lines.every((line, i) => line === b.lines[i]));
 
 const sections = ["材料", "观察", "下一步"] as const;
@@ -335,13 +335,14 @@ function Demo() {
     });
     return {summary, ranges};
   }, [draft.notes]);
-  function visitSection(key: string, label: string) {
+  function visitSection(key: string, label: string, index?: number) {
     const field = body.current;
     if (!field) return;
     if (compact) setInspectorExpanded(false);
     const entries = ranges[key];
     if (!entries?.length) return appendSection(label);
-    const next = entries.find(([start]) => start >= field.selectionEnd) ?? entries[0]!;
+    const next = index === undefined ? (entries.find(([start]) => start >= field.selectionEnd) ?? entries[0]!) : entries[index];
+    if (!next) return;
     field.focus();
     field.setSelectionRange(...next);
     field.scrollIntoView({block: "nearest"});
@@ -382,10 +383,17 @@ function Demo() {
   }
   function loadExample() {
     if (!canLeave()) return;
-    setDraft({ ...blank(), title: "一次阅读记录", notes: "材料：一篇关于时间安排的文章\n\n观察：上午适合处理需要连续思考的事。\n\n下一步：下周留出两段不安排会议的时间。" });
+    setDraft({ ...blank(), title: "把上午留给写作", notes: "材料：一周的写作记录，周二和周四各有一段完整的上午。\n\n观察：两篇初稿都写在这两天。\n观察：下午改稿容易，起头却很慢。\n\n下一步：周二九点前列完提纲。\n下一步：周四上午关掉消息提醒，写完第一稿。" });
     setDirty(true);
     document.getElementById("note-title")?.focus();
   }
+  useEffect(() => {
+    // A direct example link may only fill a fresh editor, never a recovered draft.
+    if (new URLSearchParams(location.search).get("case") === "outline" && !pending && !stored.error) {
+      loadExample();
+      setInspectorExpanded(true);
+    }
+  }, []);
   const open = (n: Note, hit: RegExpExecArray | null) => {
     if (canLeave()) {
       setDraft(structuredClone(n));
@@ -1002,7 +1010,7 @@ function Demo() {
                 }}>收起</button>}
               </div>
               <p className="muted">
-                按材料、观察和下一步自动整理。
+                {draft.notes.trim() ? "点任意一条，回到正文修改。" : "按材料、观察和下一步自动整理。"}
               </p>
               <div className="note-summary-grid">
                 {(
@@ -1020,7 +1028,10 @@ function Demo() {
                       {group.title}<span aria-hidden="true">{summary[group.key].length || "＋"}</span>
                     </button></h4>
                     {summary[group.key].length ? (
-                      <ul>
+                      <ul onClick={event => {
+                        const item = (event.target as HTMLElement).closest(".entry-jump")?.parentElement;
+                        if (item) visitSection(group.key, group.title, Array.prototype.indexOf.call(event.currentTarget.children, item));
+                      }}>
                         <SummaryLines lines={summary[group.key]} list />
                       </ul>
                     ) : (
@@ -1037,6 +1048,8 @@ function Demo() {
                   <div className="paragraphs"><SummaryLines lines={summary.paragraphs} /></div>
                 </article>
               ) : null}
+              {(summary.sources.length + summary.observations.length + summary.nextSteps.length + summary.paragraphs.length) > 0 &&
+                <button className="export-outline" type="button" onClick={() => download(outlineMarkdown(draft.title, summary), "shiye-outline.md", "text/markdown;charset=utf-8")}>导出提纲与待办 ↓</button>}
             </section>
             <details>
               <summary>旧版本（保留最近 10 次）</summary>
