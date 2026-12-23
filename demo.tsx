@@ -243,6 +243,8 @@ function Demo() {
     [compact, setCompact] = useState(false),
     [recordsExpanded, setRecordsExpanded] = useState(false),
     [inspectorExpanded, setInspectorExpanded] = useState(false);
+  const [caseNote, setCaseNote] = useState<Note | null>(null);
+  const canSave = dirty || draft === caseNote;
   const [pending, setPending] = useState(readRecovery);
   const recoveryPanel = useRef<HTMLDetailsElement>(null);
   function closeRecovery(refocus = false) {
@@ -383,14 +385,16 @@ function Demo() {
   }
   function loadExample() {
     if (!canLeave()) return;
-    setDraft({ ...blank(), title: "把上午留给写作", notes: "材料：一周的写作记录，周二和周四各有一段完整的上午。\n\n观察：两篇初稿都写在这两天。\n观察：下午改稿容易，起头却很慢。\n\n下一步：周二九点前列完提纲。\n下一步：周四上午关掉消息提醒，写完第一稿。" });
+    setDraft({ ...blank(), title: "一次阅读记录", notes: "材料：一篇关于时间安排的文章\n\n观察：上午适合处理需要连续思考的事。\n\n下一步：下周留出两段不安排会议的时间。" });
     setDirty(true);
     document.getElementById("note-title")?.focus();
   }
   useEffect(() => {
     // A direct example link may only fill a fresh editor, never a recovered draft.
     if (new URLSearchParams(location.search).get("case") === "outline" && !pending && !stored.error) {
-      loadExample();
+      const example = { ...blank(), title: "把上午留给写作", notes: "材料：一周的写作记录，周二和周四各有一段完整的上午。\n\n观察：两篇初稿都写在这两天。\n观察：下午改稿容易，起头却很慢。\n\n下一步：周二九点前列完提纲。\n下一步：周四上午关掉消息提醒，写完第一稿。" };
+      setCaseNote(example);
+      setDraft(example);
       setInspectorExpanded(true);
     }
   }, []);
@@ -511,7 +515,7 @@ function Demo() {
       const key = event.key.toLowerCase();
       if (key === "s") {
         event.preventDefault();
-        if (dirty && !event.repeat) writeOnce(save, true);
+        if (canSave && !event.repeat) writeOnce(save, true);
       } else if (key === "k") {
         event.preventDefault();
         setWriting(false);
@@ -704,7 +708,7 @@ function Demo() {
           <header className="workspace-bar">
             <div className="editor-heading">
               <h1 id="record-title" tabIndex={-1}>我的笔记</h1>
-              <span role="status">{saving ? "正在保存…" : dirty ? (undoRecovery ? "已恢复 · 未保存" : "尚未保存") : items.some((item) => item.id === draft.id) ? "已保存" : "新建"}</span>
+              <span role="status">{saving ? "正在保存…" : draft === caseNote ? "阅读示例" : dirty ? (undoRecovery ? "已恢复 · 未保存" : "尚未保存") : items.some((item) => item.id === draft.id) ? "已保存" : "新建"}</span>
             </div>
               <button
                 className="primary save-note"
@@ -713,7 +717,7 @@ function Demo() {
                 data-desktop-save="record"
                 onClick={() => writeOnce(save, true)}
                 aria-busy={saving}
-                disabled={saving || !dirty || !!stored.error}
+                disabled={saving || !canSave || !!stored.error}
               >
                 {saving ? "正在保存…" : "保存记录"}
               </button>
