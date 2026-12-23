@@ -3,10 +3,10 @@
   "product": "Shiye Notes",
   "scope": "presentation-only",
   "license": "MIT",
-  "sourceCommit": "5b326c94a645f580b800c4bc4289f67fa8bc8ac9",
+  "sourceCommit": "6dc8a8a0ab146e09b762b5df446d0b0a1f2c2a0e",
   "includesWorkingTreeChanges": false,
   "manifestSelfExcluded": true,
-  "sourceTreeSha256": "ddb1d41abecf03ae61a967383258a22d82530c90a06c406e621a1b18a7f8d56e",
+  "sourceTreeSha256": "ed806132a65ca327d2445e8b9e78bfef04da772b721c670ba6272fda72198e7d",
   "files": [
     {
       "path": ".github/workflows/check.yml",
@@ -45,8 +45,8 @@
     },
     {
       "path": "demo.css",
-      "bytes": 41414,
-      "sha256": "8409dca78742257fcbf05624f9e657a1a745454c6fbc044285ff420dd8888f91"
+      "bytes": 41580,
+      "sha256": "6658e4c124d7ddba285221a612cc36967dafaa0df572e0bd682801c95745f10c"
     },
     {
       "path": "demo.tsx",
