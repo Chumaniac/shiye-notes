@@ -382,7 +382,7 @@ function Demo() {
     if (!canLeave()) return;
     setDraft({ ...blank(), title: "一次阅读记录", notes: "材料：一篇关于时间安排的文章\n\n观察：上午适合处理需要连续思考的事。\n\n下一步：下周留出两段不安排会议的时间。" });
     setDirty(true);
-    requestAnimationFrame(() => document.getElementById('record-title')?.focus());
+    document.getElementById("note-title")?.focus();
   }
   const open = (n: Note, hit: RegExpExecArray | null) => {
     if (canLeave()) {
@@ -609,7 +609,6 @@ function Demo() {
               >
                 新建记录
               </button>
-              <button onClick={loadExample}>填入示例</button>
             </div>
             <button className="records-toggle" type="button" hidden={!compact} aria-expanded={recordsExpanded} aria-controls="record-browser" onClick={() => setRecordsExpanded(!recordsExpanded)}>记录与搜索（{items.length}）</button>
             <div id="record-browser" className="record-browser" hidden={compact && !recordsExpanded}>
@@ -759,6 +758,10 @@ function Demo() {
             }}>撤回恢复</button>
           </div>}
           <section className="note-editor" aria-label="编辑记录" onFocus={() => closeRecovery()}>
+            {!draft.title && !draft.notes && !writing && <div className="example-start">
+              <p>从空白开始，或打开一份阅读笔记示例。</p>
+              <button type="button" onClick={loadExample}>打开阅读笔记示例</button>
+            </div>}
             <div className="paper-mark" aria-hidden="true">
               <svg viewBox="0 0 44 44" width="42" height="42" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M9 4h20l7 7v28H9z"/><path d="M28 4v9h8M15 20h15M15 26h15M15 32h8"/></svg>
             </div>

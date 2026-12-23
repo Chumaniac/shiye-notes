@@ -398,3 +398,15 @@ main .note-purpose { display:flex; justify-content:space-between; gap:8px; flex-
   .draft-diff .change-summary { margin:0; padding-block:4px;gap:4px 9px }
   .change-summary button { min-height:44px }
 }
+
+.example-start {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px 14px;
+  padding-bottom:10px;
+  border-bottom:1px solid var(--tool-line);
+}
+.example-start p { margin:0;color:var(--tool-muted);font-size:13px }
+.example-start button { min-height:44px }
