@@ -222,6 +222,8 @@ function readRecovery(): Note | null {
     return valid(value) && !value.versions.length ? copyRecord(value) : null;
   } catch { return null; }
 }
+const nativeWindow = "__NATIVE_WORKSPACE__" in window;
+
 function Demo() {
   const [command, setCommand] = useState<{offset:number; index:number} | null>(null);
   const reader = useRef<HTMLDialogElement>(null);
@@ -349,6 +351,48 @@ function Demo() {
     field.setSelectionRange(...next);
     field.scrollIntoView({block: "nearest"});
   }
+  const findInput = useRef<HTMLInputElement>(null);
+  const [finding, setFinding] = useState(false);
+  const [term, setTerm] = useState("");
+  const [hitIndex, setHitIndex] = useState(0);
+  // Literal matching keeps offsets aligned with the textarea, including emoji.
+  const hits = useMemo(() => {
+    const offsets: number[] = [];
+    if (finding && term) {
+      let start = draft.notes.indexOf(term);
+      while (start >= 0) {
+        offsets.push(start);
+        start = draft.notes.indexOf(term, start + term.length);
+      }
+    }
+    return offsets;
+  }, [finding, term, draft.notes]);
+  const currentHit = hits[hitIndex] === undefined ? 0 : hitIndex;
+  const hitOffset = hits[currentHit];
+  function openFind() {
+    const field = body.current;
+    if (field && field.selectionStart !== field.selectionEnd) {
+      const text = field.value.slice(field.selectionStart, field.selectionEnd);
+      if (text.length <= 120 && !text.includes("\n")) { setTerm(text); setHitIndex(0); }
+    }
+    setFinding(true);
+    requestAnimationFrame(() => { findInput.current?.focus(); findInput.current?.select(); });
+  }
+  function closeFind() {
+    setFinding(false);
+    body.current?.focus();
+  }
+  function locate(step: number) {
+    const field = body.current;
+    if (!field || !hits.length) return;
+    const index = (currentHit + step + hits.length) % hits.length;
+    const start = hits[index]!;
+    setHitIndex(index);
+    field.focus();
+    field.setSelectionRange(start, start + term.length);
+    field.scrollIntoView({block: "nearest"});
+  }
+  useEffect(() => { setHitIndex(0); }, [draft.id, draft.notes]);
   const matches = useMemo(() => searchNotes(items, query), [items, query]);
   const canLeave = () =>
     !dirty || window.confirm("当前编辑尚未保存，放弃这些修改？");
@@ -509,7 +553,24 @@ function Demo() {
   }
   useEffect(() => {
     const handleSave = (event: KeyboardEvent) => {
-      if (reader.current?.open) return;
+      if (reader.current?.open || event.isComposing || event.defaultPrevented) return;
+      if (finding && event.key === "Escape") {
+        event.preventDefault();
+        closeFind();
+        return;
+      }
+      if ((event.metaKey || event.ctrlKey) && !event.altKey) {
+        if (event.key.toLowerCase() === "f" && !event.shiftKey && (nativeWindow || event.target === body.current)) {
+          event.preventDefault();
+          openFind();
+          return;
+        }
+        if (finding && event.key.toLowerCase() === "g") {
+          event.preventDefault();
+          locate(event.shiftKey ? -1 : 1);
+          return;
+        }
+      }
       if (event.key === "Escape" && writing && !event.isComposing && !event.defaultPrevented) setWriting(false);
       if (event.isComposing || event.altKey || event.shiftKey || !(event.metaKey || event.ctrlKey)) return;
       const key = event.key.toLowerCase();
@@ -701,7 +762,10 @@ function Demo() {
             </div>
             <div className="sidebar-bottom">
               <a href="#help">使用说明</a>
-              <a href="https://github.com/Chumaniac/shiye-notes#下载" target="_blank" rel="noopener noreferrer">下载桌面版 ↗</a>
+              {nativeWindow ? <button className="sidebar-backup" type="button" onClick={()=>{
+                const tools = document.querySelector<HTMLDetailsElement>(".file-tools");
+                if (tools) { tools.open = true; tools.querySelector("summary")?.focus(); tools.scrollIntoView({block:"center"}); }
+              }}>文件与备份 ↗</button> : <a href="https://github.com/Chumaniac/shiye-notes#下载" target="_blank" rel="noopener noreferrer">下载桌面版 ↗</a>}
             </div>
           </aside>
         <div className="workspace-main">
@@ -829,6 +893,11 @@ function Demo() {
                 <button key={name} type="button" title={"在末尾添加" + name} aria-label={"添加" + name} onClick={()=>appendSection(name)}>＋ {name}</button>
               )}
             </div>
+              <button className="find-note" type="button" aria-expanded={finding}
+                aria-keyshortcuts="Control+f Meta+f" title="在正文中查找 (⌘ / Ctrl + F)"
+                onClick={finding ? closeFind : openFind}>
+                <svg viewBox="0 0 20 20" width="16" height="16" stroke="currentColor" strokeWidth="1.7" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="m12 12 5 5"/></svg>查找
+              </button>
               <button className="read-note" type="button" disabled={!draft.notes.trim()} aria-haspopup="dialog"
                 onClick={() => reader.current?.showModal()}>
                 <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M2 5q5-3 10 0 5-3 10 0v15q-5-3-10 0-5-3-10 0zM12 5v15"/></svg>预览正文
@@ -838,6 +907,22 @@ function Demo() {
                 if (!inspectorExpanded) requestAnimationFrame(() => document.getElementById("note-summary-heading")?.focus());
               }}>提纲与历史</button>}
             </div>
+            {finding && <div className="note-find" role="search" aria-label="查找当前正文">
+              <input type="text" ref={findInput} maxLength={120} placeholder="查找正文中的字句" aria-label="查找正文"
+                value={term} onChange={e=>{ setTerm(e.target.value); setHitIndex(0); }}
+                onKeyDown={e=>{
+                  if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                  e.preventDefault();
+                  locate(e.shiftKey ? -1 : 0);
+                }} />
+              <span role="status">{!term ? "" : hits.length ? (currentHit + 1) + " / " + hits.length : "无匹配"}</span>
+              <button type="button" disabled={!hits.length} title="上一处 (⇧⌘G)" aria-label="上一处匹配" onClick={()=>locate(-1)}>↑</button>
+              <button type="button" disabled={!hits.length} title="下一处 (⌘G)" aria-label="下一处匹配" onClick={()=>locate(1)}>↓</button>
+              <button type="button" aria-label="关闭查找" onClick={closeFind}>×</button>
+              {hitOffset !== undefined && <button className="find-context" type="button" title="定位到正文，按回车编辑" onClick={()=>locate(0)}>
+                {draft.notes.slice(Math.max(0, hitOffset-16), hitOffset)}<mark>{term}</mark>{draft.notes.slice(hitOffset+term.length,hitOffset+term.length+23)}
+              </button>}
+            </div>}
             <dialog ref={reader} className="reading-sheet" aria-labelledby="reading-title">
               <header><span>{draft.kind}　·　{draft.notes.length.toLocaleString()} 字符</span>
                 <button type="button" onClick={() => reader.current?.close()}>返回编辑</button></header>

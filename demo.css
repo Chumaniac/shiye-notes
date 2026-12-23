@@ -465,3 +465,23 @@ main .note-purpose { display:flex; justify-content:space-between; gap:8px; flex-
 .note-inspector .entry-jump:is(:hover,:focus-visible) {color:var(--tool-accent);text-decoration:underline;text-underline-offset:4px}
 .note-inspector .structured-note .export-outline {background:var(--tool-soft);color:var(--tool-accent);border:1px solid var(--tool-line);font-size:13px;width:100%;min-height:42px;margin:12px 0}
 @media print { .export-outline {display:none} }
+
+@media screen {
+  .app-sidebar .sidebar-backup { display:block; text-align:left; align-self:flex-start; background:none; border:0; padding:6px; color:var(--tool-accent); font:inherit; font-size:13px }
+  .note-editor .page-tools .find-note { margin-left:auto }
+  .note-editor .page-tools .find-note[aria-expanded=true] { background:var(--tool-soft); color:var(--tool-accent) }
+  .note-editor .page-tools .read-note { margin-left:0 }
+  .note-editor .note-find { display:grid; grid-template-columns:minmax(70px,1fr) repeat(4,auto); align-items:center; gap:3px; padding:6px; border-radius:10px; background:var(--tool-bg); border:1px solid var(--tool-line) }
+  .note-find [role=status] { font-size:12px; font-variant-numeric:tabular-nums; padding:0 6px; color:var(--tool-muted) }
+  .note-editor .note-find input,.note-editor .note-find button { min-width:0; min-height:34px; height:auto; padding:5px 8px; font-size:14px }
+  .note-editor .note-find button { color:var(--tool-accent); background:transparent; border:0; min-width:30px }
+  .note-editor .note-find button:hover { background:var(--tool-surface) }
+  .note-editor .note-find .find-context { grid-column:1/-1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; text-align:left; font-weight:400 }
+  .find-context mark { padding:2px; color:#423311; background:#f5d784; border-radius:3px }
+  @media(min-width:1101px) {
+    .note-desk .inspector-wrap { position:sticky; top:0; max-height:calc(100dvh - 98px); overflow:auto; align-self:start; scrollbar-width:thin }
+    .note-desk .note-editor { gap:12px }
+    .workspace-shell[data-writing=true] .writing-area #note-body { height:clamp(245px,calc(100dvh - 330px),850px) }
+  }
+}
+@media print { .note-find,.sidebar-backup { display:none } }
