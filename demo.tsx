@@ -224,6 +224,7 @@ function readRecovery(): Note | null {
 }
 function Demo() {
   const [command, setCommand] = useState<{offset:number; index:number} | null>(null);
+  const reader = useRef<HTMLDialogElement>(null);
   const [writing, setWriting] = useState(false);
   const [deleted, setDeleted] = useState<{note: Note; index:number} | null>(null);
   React.useLayoutEffect(() => {
@@ -337,6 +338,7 @@ function Demo() {
   function visitSection(key: string, label: string) {
     const field = body.current;
     if (!field) return;
+    if (compact) setInspectorExpanded(false);
     const entries = ranges[key];
     if (!entries?.length) return appendSection(label);
     const next = entries.find(([start]) => start >= field.selectionEnd) ?? entries[0]!;
@@ -348,7 +350,7 @@ function Demo() {
   const canLeave = () =>
     !dirty || window.confirm("当前编辑尚未保存，放弃这些修改？");
   const edit = (patch: Partial<Note>) => {
-    if (message === '已保存。' || message === '剩余字数不足，请先删减正文再添加。') setMessage('');
+    if (message === '已保存。' || message === '请填写标题和正文。' || message === '剩余字数不足，请先删减正文再添加。') setMessage('');
     setDraft({ ...draft, ...patch });
     setDirty(true);
   };
@@ -390,6 +392,7 @@ function Demo() {
       setDirty(false);
       setMessage("已打开本机记录。");
       setRecordsExpanded(false);
+      setInspectorExpanded(false);
       requestAnimationFrame(() => {
         if (hit && body.current) {
           const start = n.notes.slice(0, hit.index).replace(/\r\n/g, "\n").length;
@@ -455,8 +458,11 @@ function Demo() {
   }
   function save(asCopy = false) {
     try {
-      if (!draft.title.trim() || !draft.notes.trim())
+      if (!draft.title.trim() || !draft.notes.trim()) {
+        const field = draft.title.trim() ? body.current : document.getElementById("note-title");
+        field?.focus();
         throw Error("请填写标题和正文。");
+      }
       const prev = items.find((n) => n.id === draft.id);
       if (items.length >= noteLimit && (asCopy || !prev))
         throw Error("已保存50条，请先导出并整理记录。");
@@ -491,6 +497,7 @@ function Demo() {
   }
   useEffect(() => {
     const handleSave = (event: KeyboardEvent) => {
+      if (reader.current?.open) return;
       if (event.key === "Escape" && writing && !event.isComposing && !event.defaultPrevented) setWriting(false);
       if (event.isComposing || event.altKey || event.shiftKey || !(event.metaKey || event.ctrlKey)) return;
       const key = event.key.toLowerCase();
@@ -600,6 +607,8 @@ function Demo() {
                 onClick={() => {
                   if (canLeave()) {
                     setDraft(blank());
+                    setRecordsExpanded(false);
+                    setInspectorExpanded(false);
                     setDirty(false);
                     setMessage("");
                     // The title field is already mounted. Delaying focus can interrupt typing in the body.
@@ -689,6 +698,17 @@ function Demo() {
               <h1 id="record-title" tabIndex={-1}>我的笔记</h1>
               <span role="status">{saving ? "正在保存…" : dirty ? (undoRecovery ? "已恢复 · 未保存" : "尚未保存") : items.some((item) => item.id === draft.id) ? "已保存" : "新建"}</span>
             </div>
+              <button
+                className="primary save-note"
+                aria-keyshortcuts="Control+s Meta+s"
+                title="保存记录 (⌘ / Ctrl + S)"
+                data-desktop-save="record"
+                onClick={() => writeOnce(save, true)}
+                aria-busy={saving}
+                disabled={saving || !dirty || !!stored.error}
+              >
+                {saving ? "正在保存…" : "保存记录"}
+              </button>
             <button className="writing-toggle" type="button" disabled={importing || !!backup} aria-pressed={writing} onClick={() => {
               setWriting(!writing);
               if (!writing) requestAnimationFrame(() => body.current?.focus());
@@ -758,8 +778,10 @@ function Demo() {
             }}>撤回恢复</button>
           </div>}
           <section className="note-editor" aria-label="编辑记录" onFocus={() => closeRecovery()}>
+            <p id="note-status" tabIndex={-1} role="status" aria-busy={importing}>{message}</p>
             {!draft.title && !draft.notes && !writing && <div className="example-start">
-              <p>从空白开始，或打开一份阅读笔记示例。</p>
+              <div><strong>从一段摘录开始</strong>
+                <p>记下材料和想法，拾页会自动整理提纲。</p></div>
               <button type="button" onClick={loadExample}>打开阅读笔记示例</button>
             </div>}
             <div className="paper-mark" aria-hidden="true">
@@ -788,6 +810,29 @@ function Demo() {
               </select>
             </label>
             </div>
+            <div className="page-tools">
+            <div className="section-tools" role="group" aria-label="在正文末尾添加一行">
+
+              {sections.map(name =>
+                <button key={name} type="button" title={"在末尾添加" + name} aria-label={"添加" + name} onClick={()=>appendSection(name)}>＋ {name}</button>
+              )}
+            </div>
+              <button className="read-note" type="button" disabled={!draft.notes.trim()} aria-haspopup="dialog"
+                onClick={() => reader.current?.showModal()}>
+                <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M2 5q5-3 10 0 5-3 10 0v15q-5-3-10 0-5-3-10 0zM12 5v15"/></svg>预览正文
+              </button>
+              {!writing && compact && <button type="button" className="outline-command" aria-expanded={inspectorExpanded} aria-controls="note-inspector" onClick={() => {
+                setInspectorExpanded(!inspectorExpanded);
+                if (!inspectorExpanded) requestAnimationFrame(() => document.getElementById("note-summary-heading")?.focus());
+              }}>提纲与历史</button>}
+            </div>
+            <dialog ref={reader} className="reading-sheet" aria-labelledby="reading-title">
+              <header><span>{draft.kind}　·　{draft.notes.length.toLocaleString()} 字符</span>
+                <button type="button" onClick={() => reader.current?.close()}>返回编辑</button></header>
+              <article><h2 id="reading-title">{draft.title || "无标题笔记"}</h2>
+                <div className="reading-copy">{draft.notes}</div>
+              </article>
+            </dialog>
             <div className="writing-area" onKeyDown={e => {
               if (command && e.key === "Escape" && !e.nativeEvent.isComposing) {
                 e.preventDefault();
@@ -838,15 +883,6 @@ function Demo() {
               {draft.notes.length.toLocaleString()} / 20,000 字符
             </p>
             <div className="actions editor-save-actions">
-              <button
-                className="primary"
-                data-desktop-save="record"
-                onClick={() => writeOnce(save, true)}
-                aria-busy={saving}
-                disabled={saving || !dirty || !!stored.error}
-              >
-                {saving ? "正在保存…" : "保存记录"}
-              </button>
               {items.some(n => n.id === draft.id) && (
                 <button type="button" className="duplicate-record"
                   disabled={saving || !!stored.error}
@@ -922,6 +958,8 @@ function Demo() {
                           if (pending?.id === draft.id) setPending(null);
                           setDeleted({note:items[index]!,index});
                           setDraft(blank());
+                    setRecordsExpanded(false);
+                    setInspectorExpanded(false);
                           setDirty(false);
                           setMessage("记录已删除。");
                         } catch (e) {
@@ -950,19 +988,19 @@ function Demo() {
                 <button type="button" onClick={cancelImport}>取消</button>
               </div>
             </section>}
-            <div className="section-tools" role="group" aria-label="在正文末尾添加一行">
-              <span>在末尾添加</span>
-              {sections.map(name =>
-                <button key={name} type="button" aria-label={"添加" + name} onClick={()=>appendSection(name)}>＋ {name}</button>
-              )}
-            </div>
           <section className="note-purpose" aria-label="页面用途">
             <p>笔记仅保存在本机。换设备或清除数据前，请先备份。</p>
             <span>按 Ctrl / ⌘ + S 保存</span>
           </section>
-            <p id="note-status" tabIndex={-1} role="status" aria-busy={importing}>{message}</p>
-            </section><div className="inspector-wrap"><button className="inspector-toggle" aria-label="提纲、预览与旧版本" aria-expanded={inspectorExpanded} aria-controls="note-inspector" type="button" onClick={() => setInspectorExpanded(!inspectorExpanded)}>提纲、预览与旧版本</button><aside id="note-inspector" className="note-inspector" hidden={compact && !inspectorExpanded} aria-label="笔记提纲与历史版本"><section className="structured-note" aria-label="笔记提纲">
-              <h3 id="note-summary-heading" tabIndex={-1}>笔记提纲</h3>
+            </section>
+          <div className="inspector-wrap">
+            <aside id="note-inspector" className="note-inspector" hidden={compact && !inspectorExpanded} aria-label="笔记提纲与历史版本"><section className="structured-note" aria-label="笔记提纲">
+              <div className="outline-heading"><h3 id="note-summary-heading" tabIndex={-1}>笔记提纲</h3>
+                {compact && <button type="button" onClick={() => {
+                  setInspectorExpanded(false);
+                  document.querySelector<HTMLButtonElement>(".outline-command")?.focus();
+                }}>收起</button>}
+              </div>
               <p className="muted">
                 按材料、观察和下一步自动整理。
               </p>
@@ -1000,12 +1038,6 @@ function Demo() {
                 </article>
               ) : null}
             </section>
-            <details>
-              <summary>预览正文</summary>
-              <article className="note-preview">
-                {draft.notes || "写完正文后，在这里查看。"}
-              </article>
-            </details>
             <details>
               <summary>旧版本（保留最近 10 次）</summary>
               {draft.versions.length ? (

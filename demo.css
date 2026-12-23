@@ -93,7 +93,7 @@ summary { cursor: pointer; color: var(--tool-muted); min-height: 28px; }
   .app-sidebar { padding: 18px 16px; gap: 12px; border-right: 0; border-bottom: 1px solid var(--tool-line); }
   .app-brand { padding-bottom: 2px; }
   .sidebar-label, .sidebar-bottom { display: none; }
-  .sidebar-actions { grid-template-columns: 1fr 1fr; }
+  .sidebar-actions { grid-template-columns: 1fr; }
   .sidebar-actions button { justify-content: center; }
   .sidebar-records { max-height: 180px; min-height: 0; }
   .workspace-bar { height: 52px; padding: 0 20px; }
@@ -399,14 +399,61 @@ main .note-purpose { display:flex; justify-content:space-between; gap:8px; flex-
   .change-summary button { min-height:44px }
 }
 
-.example-start {
-  display:flex;
-  flex-wrap:wrap;
-  align-items:center;
-  justify-content:space-between;
-  gap:6px 14px;
-  padding-bottom:10px;
-  border-bottom:1px solid var(--tool-line);
+/* Put the document, its outline, and saving in the same editing surface. */
+@media screen {
+  #note-status:empty {display:none}
+  #note-status {padding:6px 12px;background:var(--tool-soft);border-inline-start:3px solid var(--tool-accent)}
+  .workspace-bar .save-note {min-height:40px;padding:7px 16px;white-space:nowrap}
+  .workspace-bar {position:sticky;top:0;z-index:6}
+  .workspace-shell[data-writing=false] .note-desk .note-editor {padding-top:0}
+  .example-start {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;background:var(--tool-panel);border-radius:12px;color:var(--tool-label)}
+  .example-start p {font-size:13px;line-height:1.6;margin:4px 0 0}
+  .example-start strong {font-size:16px}
+  .example-start button {flex:none;min-height:44px;color:var(--tool-surface);background:var(--tool-accent);border:0;font-size:13px}
+  .example-start button:hover {background:var(--tool-accent-strong)}
+  .page-tools,.outline-heading,.reading-sheet header {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .page-tools {border-block:1px solid var(--tool-line);padding:6px 0}
+  .note-editor .page-tools .section-tools {border:0;display:flex;align-items:center;gap:3px;flex-wrap:wrap;margin:0;padding:0}
+  .note-editor .page-tools button {display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:13px;padding:4px 10px;min-height:38px;background:transparent;color:var(--tool-label);border:0}
+  .note-editor .page-tools button:is(:hover,[aria-expanded=true]) {background:var(--tool-panel)}
+  .note-editor .page-tools .read-note {margin-left:auto}
+  .outline-heading h3 {font-size:14px;margin:0}
+  .workspace-shell .note-editor .writing-area #note-body {background-image:repeating-linear-gradient(transparent 0 calc(1.95em - 1px),color-mix(in srgb,var(--tool-line) 55%,transparent) calc(1.95em - 1px) 1.95em);background-origin:content-box;background-attachment:local;line-height:1.95}
+  .reading-sheet {color:var(--tool-ink);background:var(--tool-surface);padding:0;border:1px solid var(--tool-line);border-radius:16px;width:min(720px,94vw);max-height:88dvh;overscroll-behavior:contain}
+  .reading-sheet::backdrop {background:rgb(14 26 20 / .42)}
+  .reading-sheet header {position:sticky;top:0;background:var(--tool-surface);border-bottom:1px solid var(--tool-line);font-size:13px;color:var(--tool-muted);padding:10px 22px}
+  .reading-sheet article {padding:clamp(24px,5vw,60px);overflow-wrap:anywhere}
+  .reading-sheet h2 {margin:0 0 24px;font:600 clamp(23px,4vw,32px)/1.5 Georgia,"Songti SC",serif}
+  .reading-copy {white-space:pre-wrap;font:18px/2 Georgia,"Songti SC",serif}
+  @media(max-width:720px) {
+    .workspace-shell[data-writing=false] .app-sidebar {grid-template-columns:1fr auto auto;gap:6px;padding:8px 12px}
+    .app-sidebar .sidebar-actions {grid-area:1/3;display:flex}
+    .app-sidebar .app-brand {white-space:nowrap}
+    .app-sidebar .app-brand strong {flex:none}
+    @media(max-width:370px) {
+      .note-editor .page-tools .section-tools {width:100%;justify-content:space-around}
+      .note-editor .page-tools .read-note,.note-editor .page-tools .outline-command {flex:1;background:var(--tool-soft)}
+    }
+    @media(max-width:365px) {
+      .app-sidebar .app-brand strong {display:none}
+      .app-sidebar .sidebar-actions button::before {margin-right:2px}
+    }
+    .app-sidebar .sidebar-actions button {padding-inline:8px}
+    .app-sidebar .records-toggle {font-size:12px;padding-inline:6px}
+    .workspace-main .workspace-bar {padding-inline:12px;gap:4px}
+    .workspace-bar .save-note,.workspace-bar .writing-toggle {font-size:12px;padding:6px 9px;min-height:42px}
+    .workspace-bar .editor-heading h1 {display:none}
+    .workspace-bar .editor-heading span {white-space:normal}
+    .example-start {padding:12px;gap:6px;flex-wrap:wrap}
+    .example-start p {display:none}
+    .example-start button {padding-inline:9px;font-size:12px}
+    .example-start strong {font-size:14px}
+    .note-editor .page-tools button {font-size:12px;min-height:42px;padding:4px;gap:2px}
+    .note-editor .page-tools svg {display:none}
+    .note-desk .inspector-wrap {order:-1;scroll-margin-top:72px}
+    .note-desk .inspector-wrap:has([hidden]#note-inspector) {display:none}
+    .note-desk .note-inspector {margin:0}
+    #note-summary-heading {scroll-margin-top:70px}
+  }
 }
-.example-start p { margin:0;color:var(--tool-muted);font-size:13px }
-.example-start button { min-height:44px }
+@media print { .page-tools,.reading-sheet,.example-start {display:none} }
