@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import "./src/styles.css";
 import "./demo.css";
 const brandMark = new URL("./src/shiye.svg", import.meta.url).href;
-import { summarizeNote, searchNotes, outlineMarkdown } from "./demo-summary";
+import { summarizeNote, searchNotes, readTask, outlineMarkdown } from "./demo-summary";
 type Note = {
   id: string;
   title: string;
@@ -352,6 +352,30 @@ function Demo() {
     });
     return {summary, ranges};
   }, [draft.notes]);
+  const tasks = useMemo(() => summary.nextSteps.map(readTask), [summary]);
+  const finished = tasks.filter(task => task.done).length;
+  const [pendingOnly, setPendingOnly] = useState(false);
+  // Mount at most 32 task controls at a time, even for a pasted checklist.
+  const [taskPage, setTaskPage] = useState(0);
+  const pageSize = 32;
+  const taskIndices = useMemo(() => tasks.flatMap((task, i) => pendingOnly && task.done ? [] : [i]), [tasks, pendingOnly]);
+  const taskPages = Math.ceil(taskIndices.length / pageSize);
+  const currentPage = Math.min(taskPage, Math.max(0,taskPages-1));
+  useEffect(() => { setPendingOnly(false); setTaskPage(0); }, [draft.id]);
+  function toggleTask(index: number) {
+    const [start, end] = ranges.nextSteps[index];
+    const task = tasks[index];
+    const original = draft.notes.slice(start, end);
+    // Change only this line. Preserve an existing Markdown bullet and its spacing.
+    const next = original === task.label ? "[x] " + original :
+      original.replace(/\[[ xX]\]/, task.done ? "[ ]" : "[x]");
+    const notes = draft.notes.slice(0, start) + next + draft.notes.slice(end);
+    if (notes.length > 20000) {
+      setMessage("剩余字数不足，请先删减正文再添加。");
+      return;
+    }
+    edit({notes});
+  }
   function visitSection(key: string, label: string, index?: number) {
     const field = body.current;
     if (!field) return;
@@ -798,10 +822,11 @@ function Demo() {
             </div>
             <div className="sidebar-bottom">
               <a href="#help">使用说明</a>
-              {nativeWindow ? <button className="sidebar-backup" type="button" onClick={()=>{
+              <button className="sidebar-backup" type="button" onClick={()=>{
                 const tools = document.querySelector<HTMLDetailsElement>(".file-tools");
                 if (tools) { tools.open = true; tools.querySelector("summary")?.focus(); tools.scrollIntoView({block:"center"}); }
-              }}>文件与备份 ↗</button> : <a href="https://github.com/Chumaniac/shiye-notes#下载" target="_blank" rel="noopener noreferrer">下载桌面版 ↗</a>}
+              }}>文件与备份 ↗</button>
+              {!nativeWindow && <a href="https://github.com/Chumaniac/shiye-notes#下载" target="_blank" rel="noopener noreferrer">下载桌面版 ↗</a>}
             </div>
           </aside>
         <div className="workspace-main">
@@ -1039,7 +1064,11 @@ function Demo() {
                 e.currentTarget.querySelector("summary")?.focus();
               }}>
                 <summary>文件与备份</summary>
-                {dirty && <p className="muted">全部备份只含已保存的记录。可单独下载当前草稿。</p>}
+                <section className="backup-guide">
+                  <strong>换到{nativeWindow ? "网页" : "桌面"}继续写</strong>
+                  <p>本机已保存 {items.length} / 50 条。备份全部记录后，在另一端点「打开记录文件」预览并合并。</p>
+                  {dirty && <p><b>当前草稿未包含在备份里。</b>先保存，或点「下载这篇记录」单独保留草稿。</p>}
+                </section>
                 <div>
               <button className="save-copy"
                 onClick={() =>
@@ -1162,7 +1191,31 @@ function Demo() {
                       aria-label={(summary[group.key].length ? "定位下一条" : "添加到正文") + group.title}>
                       {group.title}<span aria-hidden="true">{summary[group.key].length || "＋"}</span>
                     </button></h4>
-                    {summary[group.key].length ? (
+                    {group.key === "nextSteps" && tasks.length ? (
+                      <div className="note-tasks">
+                        <div className="task-meter">
+                          <span role="status">已完成 {finished} / {tasks.length}</span>
+                          <button type="button" aria-pressed={pendingOnly}
+                            onClick={() => { setPendingOnly(!pendingOnly); setTaskPage(0); }}>只看待办</button>
+                        </div>
+                        <progress value={finished} max={tasks.length} aria-label="待办进度" />
+                        <ul>{taskIndices.slice(currentPage * pageSize, (currentPage+1)*pageSize).map(index => {
+                          const task = tasks[index];
+                          return <li key={index}>
+                            <label><input type="checkbox" checked={task.done} aria-label={task.label}
+                              disabled={saving} onChange={() => toggleTask(index)} /></label>
+                            <button type="button" className="entry-jump" title="定位到正文"
+                              onClick={() => visitSection("nextSteps", "下一步", index)}>{task.label}</button>
+                          </li>;
+                        })}</ul>
+                        {taskPages > 1 && <div className="task-meter">
+                          <button type="button" disabled={!currentPage} onClick={() => setTaskPage(currentPage-1)}>上一页</button>
+                          <span>{currentPage+1} / {taskPages}</span>
+                          <button type="button" disabled={currentPage+1===taskPages} onClick={() => setTaskPage(currentPage+1)}>下一页</button>
+                        </div>}
+                        {pendingOnly && finished === tasks.length && <p className="muted">全部完成。关闭筛选可查看已完成项。</p>}
+                      </div>
+                    ) : summary[group.key].length ? (
                       <ul onClick={event => {
                         const item = (event.target as HTMLElement).closest(".entry-jump")?.parentElement;
                         if (item) visitSection(group.key, group.title, Array.prototype.indexOf.call(event.currentTarget.children, item));

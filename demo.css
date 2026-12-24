@@ -500,3 +500,18 @@ main .note-purpose { display:flex; justify-content:space-between; gap:8px; flex-
   @media(max-width:1250px){.example-start {flex-wrap:wrap}.note-starters{gap:6px}}
 }
 @media print { .note-relabel { display:none } }
+
+.note-inspector .note-tasks { margin-block: 4px 12px }
+.note-tasks .task-meter { display:flex; align-items:center; justify-content:space-between; color:var(--tool-muted); font-size:12px; gap:4px; flex-wrap:wrap }
+.note-tasks .task-meter button { background:var(--tool-soft); color:var(--tool-accent); border:1px solid var(--tool-line); font:inherit; padding:5px 10px; min-height:32px; border-radius:16px }
+.note-tasks .task-meter button[aria-pressed=true] { background:var(--tool-accent); color:var(--tool-on-accent) }
+.note-tasks progress { display:block; width:100%; height:5px; accent-color:var(--tool-accent); margin:5px 0 10px }
+.note-inspector .note-tasks ul { margin:0; padding:0; list-style:none }
+.note-inspector .note-tasks li:not([hidden]) { display:grid; grid-template-columns:auto 1fr; align-items:start; gap:3px; padding:0; margin:0 }
+.note-inspector .note-tasks li::before { content:none }
+.note-tasks label { display:grid; place-items:center; cursor:pointer; width:30px; min-height:35px }
+.note-tasks input[type=checkbox] { margin:0; width:17px; height:17px; accent-color:var(--tool-accent); cursor:pointer }
+.note-tasks li:has(:checked) button { text-decoration:line-through; color:var(--tool-muted) }
+.file-tools .backup-guide { padding:14px; margin:10px 0; background:var(--tool-soft); border-left:3px solid var(--tool-accent); border-radius:6px; line-height:1.65 }
+.file-tools .backup-guide p { margin:4px 0; color:var(--tool-muted) }
+@media (pointer:coarse) { .note-tasks label,.note-tasks .task-meter button,.note-tasks button.entry-jump { min-height:44px } }

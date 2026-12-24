@@ -87,3 +87,6 @@ summarizeNote(repeated, (group, start, end) => {
 assert.deepEqual(offsets, [[repeated.indexOf("春天", 8), "春天🌱"], [repeated.lastIndexOf("春天"), "春天🌱"]]);
 assert.match(outlineMarkdown("",result), /## 下一步\n\n- \[ \] 周五核对/);
 assert.ok(!outlineMarkdown("书", summarizeNote("材料：<img src=x>")).includes("<img"));
+
+const todo = outlineMarkdown("摘录", summarizeNote("待办：[x] 第一个\n- [ ] 第二个\n第三个"));
+assert.ok(todo.includes("- [x] 第一个\n- [ ] 第二个\n- [ ] 第三个"));

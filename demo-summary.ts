@@ -55,6 +55,12 @@ export function searchNotes<T extends {title:string;kind:string;notes:string}>(i
   });
 }
 
+// Keep completion in the note itself, so plain text, history and backups agree.
+export function readTask(line: string) {
+  const marker = /^(?:- )?\[([ xX])\]\s+(?=\S)/u.exec(line);
+  return {done: !!marker && marker[1] !== " ", label: line.slice(marker?.[0].length ?? 0)};
+}
+
 // Export a reading outline, not a backup. Keep user text literal in Markdown readers.
 export function outlineMarkdown(title: string, note: NoteSummary): string {
   const literal = (s: string) => s.replace(/[\\`*_{}[\]()#+.!|~-]/g, "\\$&")
@@ -67,7 +73,11 @@ export function outlineMarkdown(title: string, note: NoteSummary): string {
   ] as const;
   const blocks = ["# " + literal(title.trim() || "无标题笔记")];
   for (const [heading, lines, prefix] of sections) {
-    if (lines.length) blocks.push("## " + heading + "\n\n" + lines.map(line => prefix + literal(line)).join("\n"));
+    if (lines.length) blocks.push("## " + heading + "\n\n" + lines.map(line => {
+      if (lines !== note.nextSteps) return prefix + literal(line);
+      const task = readTask(line);
+      return (task.done ? "- [x] " : "- [ ] ") + literal(task.label);
+    }).join("\n"));
   }
   return blocks.join("\n\n") + "\n";
 }
