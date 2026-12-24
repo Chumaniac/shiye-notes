@@ -485,3 +485,18 @@ main .note-purpose { display:flex; justify-content:space-between; gap:8px; flex-
   }
 }
 @media print { .note-find,.sidebar-backup { display:none } }
+
+@media screen {
+  .note-starters,.note-relabel { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+  .note-starters button:first-child { background:var(--tool-surface); color:var(--tool-accent); border:1px solid var(--tool-line) }
+  .note-starters button:first-child:hover { border-color:var(--tool-accent) }
+  .note-editor .section-tools[data-picked=true] button { color:var(--tool-accent); background:var(--tool-soft); border-radius:7px }
+  .note-editor .section-tools[data-picked=true] button:hover { background:var(--tool-accent); color:var(--tool-surface) }
+  .section-tools small,.note-relabel { font-size:13px; color:var(--tool-muted) }
+  .note-relabel button { font:inherit; color:var(--tool-accent); border:0; background:none; text-decoration:underline; text-underline-offset:4px }
+  .note-inspector .note-summary-grid h4::before { content:""; display:inline-block; width:4px; height:14px; background:var(--tool-accent); border-radius:3px; margin-right:8px }
+  .note-inspector .note-summary-grid h4 { display:flex; align-items:center }
+  .note-inspector .note-summary-grid h4 button { flex:1 }
+  @media(max-width:1250px){.example-start {flex-wrap:wrap}.note-starters{gap:6px}}
+}
+@media print { .note-relabel { display:none } }

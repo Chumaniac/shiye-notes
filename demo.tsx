@@ -324,7 +324,20 @@ function Demo() {
       input?.focus();
     });
   }
+  const [picked, setPicked] = useState(false);
+  useEffect(() => {
+    const syncSelection = () => {
+      const field = body.current;
+      if (field && document.activeElement === field)
+        setPicked(field.selectionEnd > field.selectionStart);
+    };
+    document.addEventListener("selectionchange", syncSelection);
+    return () => document.removeEventListener("selectionchange", syncSelection);
+  }, []);
+  const [relabel, setRelabel] = useState<{ text: string; start: number; end: number } | null>(null);
   function setDraft(next: Note) {
+    setPicked(false);
+    setRelabel(null);
     if (importPending.current) setMessage("导入已取消。");
     stopReading();
     setImporting(false);
@@ -426,6 +439,29 @@ function Demo() {
       body.current?.focus();
       body.current?.setSelectionRange(notes.length, notes.length);
     });
+  }
+  function highlight(start: number, end = start) {
+    requestAnimationFrame(() => {
+      body.current?.focus();
+      body.current?.setSelectionRange(start, end);
+    });
+  }
+  function classify(label: string) {
+    const field = body.current;
+    if (!field || field.selectionStart === field.selectionEnd ||
+        (!picked && document.activeElement !== field)) return appendSection(label);
+    const { value, selectionStart: start, selectionEnd: end } = field;
+    const from = start === 0 ? 0 : value.lastIndexOf("\n", start - 1) + 1;
+    const after = value.indexOf("\n", end - 1);
+    const to = after === -1 ? value.length : after;
+    const block = value.slice(from, to).split("\n").map(line => !line.trim() ? line :
+      line.replace(/^(\s*)(?:(?:材料|资料来源|来源|问题|观察|结论|下一步|待办)\s*[:：]\s*)?/, "$1" + label + "：")).join("\n");
+    const notes = value.slice(0, from) + block + value.slice(to);
+    if (notes === value) return;
+    if (notes.length > field.maxLength) { setMessage("剩余字数不足，请先删减正文再添加。"); return; }
+    edit({notes});
+    setRelabel({ text: value, start, end });
+    highlight(from + block.length);
   }
   function loadExample() {
     if (!canLeave()) return;
@@ -858,7 +894,11 @@ function Demo() {
             {!draft.title && !draft.notes && !writing && <div className="example-start">
               <div><strong>从一段摘录开始</strong>
                 <p>记下材料和想法，拾页会自动整理提纲。</p></div>
-              <button type="button" onClick={loadExample}>打开阅读笔记示例</button>
+              <div className="note-starters"><button type="button" onClick={() => {
+                edit({ notes: "材料：\n\n观察：\n\n下一步：" });
+                highlight(3);
+              }}>插入空白提纲</button>
+              <button type="button" onClick={loadExample}>打开阅读笔记示例</button></div>
             </div>}
             <div className="paper-mark" aria-hidden="true">
               <svg viewBox="0 0 44 44" width="42" height="42" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M9 4h20l7 7v28H9z"/><path d="M28 4v9h8M15 20h15M15 26h15M15 32h8"/></svg>
@@ -887,10 +927,11 @@ function Demo() {
             </label>
             </div>
             <div className="page-tools">
-            <div className="section-tools" role="group" aria-label="在正文末尾添加一行">
+            <div className="section-tools" role="group" data-picked={picked} aria-label={picked ? "选中行归类" : "在正文末尾添加一行"}>
+              {picked && <small>选中行标为</small>}
 
               {sections.map(name =>
-                <button key={name} type="button" title={"在末尾添加" + name} aria-label={"添加" + name} onClick={()=>appendSection(name)}>＋ {name}</button>
+                <button key={name} type="button" title={(picked ? "将选中行标为" : "在末尾添加") + name} aria-label={(picked ? "标为" : "添加") + name} onMouseDown={e=>e.preventDefault()} onClick={()=>classify(name)}>{!picked && "＋ "}{name}</button>
               )}
             </div>
               <button className="find-note" type="button" aria-expanded={finding}
@@ -907,6 +948,9 @@ function Demo() {
                 if (!inspectorExpanded) requestAnimationFrame(() => document.getElementById("note-summary-heading")?.focus());
               }}>提纲与历史</button>}
             </div>
+            {relabel && <div className="note-relabel" role="status">已更新选中行的分类。<button type="button" onClick={() => {
+              edit({notes:relabel.text}); highlight(relabel.start, relabel.end);
+            }}>撤销归类</button></div>}
             {finding && <div className="note-find" role="search" aria-label="查找当前正文">
               <input type="text" ref={findInput} maxLength={120} placeholder="查找正文中的字句" aria-label="查找正文"
                 value={term} onChange={e=>{ setTerm(e.target.value); setHitIndex(0); }}
@@ -941,6 +985,7 @@ function Demo() {
             }}>
               <label htmlFor="note-body">记录正文</label>
               <textarea ref={body} id="note-body"
+                onSelect={e => setPicked(e.currentTarget.selectionEnd > e.currentTarget.selectionStart)}
                 aria-label="记录正文"
                 aria-describedby="note-length"
                 rows={12}
@@ -994,6 +1039,7 @@ function Demo() {
                 e.currentTarget.querySelector("summary")?.focus();
               }}>
                 <summary>文件与备份</summary>
+                {dirty && <p className="muted">全部备份只含已保存的记录。可单独下载当前草稿。</p>}
                 <div>
               <button className="save-copy"
                 onClick={() =>
@@ -1099,7 +1145,7 @@ function Demo() {
                 }}>收起</button>}
               </div>
               <p className="muted">
-                {draft.notes.trim() ? "点任意一条，回到正文修改。" : "按材料、观察和下一步自动整理。"}
+                {draft.notes.trim() ? "点击条目回到原文，选中正文可以重新归类。" : "选中正文，点击上方分类按钮，整行内容会归入提纲。"}
               </p>
               <div className="note-summary-grid">
                 {(
