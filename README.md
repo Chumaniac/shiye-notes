@@ -18,6 +18,8 @@
 下一步：回到第一章，对照两次离开的描写。
 ```
 
+想把任务单发给别人，可以点「仅导出未完成待办」。下载的 `shiye-pending.md` 包含笔记标题和所有页的未完成事项，不带已完成项、材料和观察。要保留完整内容和勾选状态，请用「导出提纲与待办」。
+
 ## 下载
 
 [桌面版 2026.12.16](https://github.com/Chumaniac/shiye-notes/releases/tag/desktop-2026.12.16) · [SHA256SUMS](https://github.com/Chumaniac/shiye-notes/releases/download/desktop-2026.12.16/SHA256SUMS)

@@ -1213,6 +1213,11 @@ function Demo() {
                           <span>{currentPage+1} / {taskPages}</span>
                           <button type="button" disabled={currentPage+1===taskPages} onClick={() => setTaskPage(currentPage+1)}>下一页</button>
                         </div>}
+                        <button type="button" className="export-outline" disabled={finished === tasks.length}
+                          title="导出标题和所有页的未完成事项，不含其他笔记内容"
+                          onClick={() => download(outlineMarkdown(draft.title, summary, "pending"), "shiye-pending.md", "text/markdown;charset=utf-8")}>
+                          仅导出未完成待办（{tasks.length - finished}）↓
+                        </button>
                         {pendingOnly && finished === tasks.length && <p className="muted">全部完成。关闭筛选可查看已完成项。</p>}
                       </div>
                     ) : summary[group.key].length ? (
