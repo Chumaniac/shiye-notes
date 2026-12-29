@@ -22,9 +22,9 @@
 
 ## 下载
 
-[桌面版 2026.12.29.1](https://github.com/Chumaniac/shiye-notes/releases/tag/desktop-2026.12.29.1) · [SHA256SUMS](https://github.com/Chumaniac/shiye-notes/releases/download/desktop-2026.12.29.1/SHA256SUMS)
+[桌面版 2026.12.30.1](https://github.com/Chumaniac/shiye-notes/releases/tag/desktop-2026.12.30.1) · [SHA256SUMS](https://github.com/Chumaniac/shiye-notes/releases/download/desktop-2026.12.30.1/SHA256SUMS)
 
-[Windows x64](https://github.com/Chumaniac/shiye-notes/releases/download/desktop-2026.12.29.1/ShiyeNotes-offline-windows-x64.zip) · [Mac（Apple 芯片）](https://github.com/Chumaniac/shiye-notes/releases/download/desktop-2026.12.29.1/ShiyeNotes-macos-arm64.zip) · [Linux x64](https://github.com/Chumaniac/shiye-notes/releases/download/desktop-2026.12.29.1/ShiyeNotes-offline-linux-x64.tar.gz)
+[Windows x64](https://github.com/Chumaniac/shiye-notes/releases/download/desktop-2026.12.30.1/ShiyeNotes-offline-windows-x64.zip) · [Mac（Apple 芯片）](https://github.com/Chumaniac/shiye-notes/releases/download/desktop-2026.12.30.1/ShiyeNotes-macos-arm64.zip) · [Linux x64](https://github.com/Chumaniac/shiye-notes/releases/download/desktop-2026.12.30.1/ShiyeNotes-offline-linux-x64.tar.gz)
 
 在提纲中勾选已完成的任务，再点「仅导出未完成待办」，即可把所有页里还没完成的任务保存为 `shiye-pending.md`。
 
