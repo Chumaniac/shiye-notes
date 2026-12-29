@@ -3,10 +3,10 @@
   "product": "Shiye Notes",
   "scope": "presentation-only",
   "license": "MIT",
-  "sourceCommit": "e8dde5e64fbfedc6f9f2722e7ac50c4b684ba457",
+  "sourceCommit": "1290e14a51ed61e51ca924d985aa27d0a9d01b7f",
   "includesWorkingTreeChanges": false,
   "manifestSelfExcluded": true,
-  "sourceTreeSha256": "a67379595bb8d55259947ca4dbfa72f5f23b6f0dc433b9a20ac7e777e6b31a5a",
+  "sourceTreeSha256": "15f62e21030713561d80b075d6c84252b2059e220996f0604de73b3d3e69f6f1",
   "files": [
     {
       "path": ".github/workflows/check.yml",
@@ -35,13 +35,13 @@
     },
     {
       "path": "README.md",
-      "bytes": 6485,
-      "sha256": "d321d3941cc1949775ef350bb97211616900576af3646b656fef84b1ecaede79"
+      "bytes": 6753,
+      "sha256": "be139122ac8c196c41733bb40b694b065c6429c6e93b34f618b80f9b5d34d1d3"
     },
     {
       "path": "demo-summary.ts",
-      "bytes": 3304,
-      "sha256": "4ff5e7fefd3e9928cfd1d8ec55354a646863bf41a66f806c8362698801f1b6ed"
+      "bytes": 3576,
+      "sha256": "faaf5dd63db828300877ca1f6deb562886e5da58ec04274635ec86e43775ef17"
     },
     {
       "path": "demo.css",
@@ -50,8 +50,8 @@
     },
     {
       "path": "demo.tsx",
-      "bytes": 64358,
-      "sha256": "ee939be04db127470ee72fd4f1a351078023981537ab93e0ff232778c4c7d12c"
+      "bytes": 64844,
+      "sha256": "27971944c1bd2e3c5c6902bf36c000a1326413e11698a6e8c7efcf06fd482d3d"
     },
     {
       "path": "desktop/BackendRuntime.swift",
@@ -145,8 +145,8 @@
     },
     {
       "path": "scripts/test-summary.mjs",
-      "bytes": 4786,
-      "sha256": "1f485d84e24fdec389df1318b3000baf0c6ba404bcad6af1acb48e8ac960857a"
+      "bytes": 5339,
+      "sha256": "511a64da2893faf7805ef9f6bbb264e7c1fe89c5cf882f2d40fe11e5d34fa4a6"
     },
     {
       "path": "scripts/test-theme.mjs",
