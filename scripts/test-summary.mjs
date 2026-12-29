@@ -90,3 +90,10 @@ assert.ok(!outlineMarkdown("书", summarizeNote("材料：<img src=x>")).include
 
 const todo = outlineMarkdown("摘录", summarizeNote("待办：[x] 第一个\n- [ ] 第二个\n第三个"));
 assert.ok(todo.includes("- [x] 第一个\n- [ ] 第二个\n- [ ] 第三个"));
+
+const privateNote = summarizeNote("前言\n材料：原始资料\n观察：私人批注\n下一步：[X] 已办\n- [ ] <明天>\n再查一次\n再查一次");
+assert.equal(outlineMarkdown("摘录", privateNote, "pending"),
+  "# 摘录\n\n## 下一步\n\n- [ ] &lt;明天&gt;\n- [ ] 再查一次\n- [ ] 再查一次\n");
+assert.equal(outlineMarkdown("", summarizeNote("待办：- [x] 完成"), "pending"), "");
+assert.match(outlineMarkdown("摘录", privateNote), /私人批注/);
+assert.match(outlineMarkdown("摘录", privateNote), /- \[x\] 已办/);

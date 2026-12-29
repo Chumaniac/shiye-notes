@@ -62,9 +62,14 @@ export function readTask(line: string) {
 }
 
 // Export a reading outline, not a backup. Keep user text literal in Markdown readers.
-export function outlineMarkdown(title: string, note: NoteSummary): string {
+export function outlineMarkdown(title: string, note: NoteSummary, scope: "all" | "pending" = "all"): string {
   const literal = (s: string) => s.replace(/[\\`*_{}[\]()#+.!|~-]/g, "\\$&")
     .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  if (scope === "pending") {
+    const nextSteps = note.nextSteps.filter(line => !readTask(line).done);
+    if (!nextSteps.length) return "";
+    note = {schema: note.schema, sources: [], observations: [], paragraphs: [], nextSteps};
+  }
   const sections = [
     ["资料来源", note.sources, "- "],
     ["观察与问题", note.observations, "- "],
