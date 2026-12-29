@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import "./src/styles.css";
 import "./demo.css";
 const brandMark = new URL("./src/shiye.svg", import.meta.url).href;
-import { summarizeNote, searchNotes, readTask, outlineMarkdown } from "./demo-summary";
+import { summarizeNote, searchNotes, readTask, outlineMarkdown, mergeChecklist } from "./demo-summary";
 type Note = {
   id: string;
   title: string;
@@ -336,6 +336,10 @@ function Demo() {
   }, []);
   const [relabel, setRelabel] = useState<{ text: string; start: number; end: number } | null>(null);
   function setDraft(next: Note) {
+    checklistGeneration.current++;
+    setChecklist(null);
+    setUndoChecklist(null);
+    setChecklistError("");
     setPicked(false);
     setRelabel(null);
     if (importPending.current) setMessage("导入已取消。");
@@ -362,6 +366,26 @@ function Demo() {
   const taskPages = Math.ceil(taskIndices.length / pageSize);
   const currentPage = Math.min(taskPage, Math.max(0,taskPages-1));
   useEffect(() => { setPendingOnly(false); setTaskPage(0); }, [draft.id]);
+  const checklistFile = useRef<HTMLInputElement>(null);
+  const checklistGeneration = useRef(0);
+  const [checklist, setChecklist] = useState<ReturnType<typeof mergeChecklist> | null>(null);
+  const [checklistError, setChecklistError] = useState("");
+  const [undoChecklist, setUndoChecklist] = useState<string | null>(null);
+  async function previewChecklist(file: File) {
+    const generation = ++checklistGeneration.current;
+    setChecklist(null);
+    setChecklistError("");
+    try {
+      if (!/\.md$/i.test(file.name) || file.size > 256 * 1024)
+        throw Error("请选择 256 KB 以内的待办 Markdown 文件。");
+      const content = await file.text();
+      if (generation === checklistGeneration.current)
+        setChecklist(mergeChecklist(draft.title, draft.notes, content));
+    } catch (error) {
+      if (generation === checklistGeneration.current)
+        setChecklistError(error instanceof Error ? error.message : "未能读取清单。");
+    }
+  }
   function toggleTask(index: number) {
     const [start, end] = ranges.nextSteps[index];
     const task = tasks[index];
@@ -1218,6 +1242,26 @@ function Demo() {
                           onClick={() => download(outlineMarkdown(draft.title, summary, "pending"), "shiye-pending.md", "text/markdown;charset=utf-8")}>
                           仅导出未完成待办（{tasks.length - finished}）↓
                         </button>
+                        <input hidden id="checklist-file" ref={checklistFile} type="file" accept=".md"
+                          onChange={event => {
+                            const file = event.currentTarget.files?.[0];
+                            event.currentTarget.value = "";
+                            if (file) void previewChecklist(file);
+                          }}/>
+                        <button type="button" className="export-outline" disabled={saving}
+                          onClick={() => checklistFile.current?.click()}>从清单同步完成进度 ↑</button>
+                        {checklistError && <p role="alert">{checklistError}</p>}
+                        {checklist && <div className="task-meter">
+                          <p role="status">新增完成 {checklist.applied.length} 项，跳过 {checklist.skipped} 项（重名、已完成或已修改）。只更新勾选。</p>
+                          {checklist.applied.length > 0 && <details><summary>查看匹配项</summary>
+                            <p>{checklist.applied.slice(0,32).join("、")}{checklist.applied.length > 32 && "…"}</p>
+                          </details>}
+                          <button type="button" disabled={saving || !checklist.applied.length}
+                            onClick={() => {edit({notes: checklist.notes}); setUndoChecklist(draft.notes);}}>确认勾选</button>
+                          <button type="button" onClick={() => setChecklist(null)}>取消同步</button>
+                        </div>}
+                        {undoChecklist !== null && <button type="button" className="export-outline" disabled={saving}
+                          onClick={() => edit({notes:undoChecklist})}>撤销同步</button>}
                         {pendingOnly && finished === tasks.length && <p className="muted">全部完成。关闭筛选可查看已完成项。</p>}
                       </div>
                     ) : summary[group.key].length ? (

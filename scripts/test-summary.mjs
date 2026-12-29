@@ -97,3 +97,14 @@ assert.equal(outlineMarkdown("摘录", privateNote, "pending"),
 assert.equal(outlineMarkdown("", summarizeNote("待办：- [x] 完成"), "pending"), "");
 assert.match(outlineMarkdown("摘录", privateNote), /私人批注/);
 assert.match(outlineMarkdown("摘录", privateNote), /- \[x\] 已办/);
+
+import { mergeChecklist } from "../demo-summary.ts";
+const note = "来源：A\n待办：- [ ] A*<!\n  B  \nB\nC\n[x] D\nE";
+const changed = outlineMarkdown("手记", summarizeNote(note), "pending").replaceAll("[ ]", "[x]") + "- [ ] E\n- [x] unknown\n";
+const merged = mergeChecklist("手记", note, changed);
+assert.equal(merged.notes, note.replace("[ ]", "[x]").replace("\nC","\n[x] C"));
+assert.deepEqual(merged.applied, ["A*<!", "C"]);
+assert.equal(merged.skipped, 4);
+assert.deepEqual(mergeChecklist("手记", merged.notes, changed).applied, []);
+assert.throws(() => mergeChecklist("别的笔记",note,changed));
+assert.throws(() => mergeChecklist("手记",note,"# 手记\n- [X] C"));

@@ -61,10 +61,11 @@ export function readTask(line: string) {
   return {done: !!marker && marker[1] !== " ", label: line.slice(marker?.[0].length ?? 0)};
 }
 
+const literal = (s: string) => s.replace(/[\\`*_{}[\]()#+.!|~-]/g, "\\$&")
+    .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
 // Export a reading outline, not a backup. Keep user text literal in Markdown readers.
 export function outlineMarkdown(title: string, note: NoteSummary, scope: "all" | "pending" = "all"): string {
-  const literal = (s: string) => s.replace(/[\\`*_{}[\]()#+.!|~-]/g, "\\$&")
-    .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
   if (scope === "pending") {
     const nextSteps = note.nextSteps.filter(line => !readTask(line).done);
     if (!nextSteps.length) return "";
@@ -85,4 +86,43 @@ export function outlineMarkdown(title: string, note: NoteSummary, scope: "all" |
     }).join("\n"));
   }
   return blocks.join("\n\n") + "\n";
+}
+
+// Match the literal exported form. Never import prose, execute Markdown or clear a check.
+export function mergeChecklist(title: string, text: string, file: string) {
+  const lines = file.replace(/\r\n/g,"\n").trimEnd().split("\n");
+  if (lines[0] !== "# " + literal(title.trim() || "无标题笔记") ||
+      lines[1] !== "" || lines[2] !== "## 下一步" || lines[3] !== "")
+    throw Error("请使用这篇笔记导出的待办文件，并保留标题。");
+  const marked = new Set<string>(), counts = new Map<string,number>();
+  let checked = 0;
+  for (const line of lines.slice(4)) {
+    if (!line.trim()) continue;
+    const match = /^- \[([ xX])\] (.+)$/.exec(line);
+    if (!match) throw Error("清单格式已更改。请仅修改方括号里的勾选。");
+    const key = match[2];
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+    if (match[1] !== " ") { marked.add(key); checked++; }
+  }
+  const positions: [number,number][] = [];
+  const tasks = summarizeNote(text,(group,start,end) => {
+    if (group === "nextSteps") positions.push([start,end]);
+  }).nextSteps.map(readTask);
+  const local = new Map<string,number>();
+  for (const {label} of tasks) local.set(label,(local.get(label) ?? 0)+1);
+  const chunks: string[] = [], applied: string[] = [];
+  let cursor = 0;
+  tasks.forEach(({label,done},i) => {
+    const key = literal(label);
+    if (done || local.get(label)!==1 || counts.get(key)!==1 || !marked.has(key)) return;
+    const [start,end] = positions[i];
+    const original = text.slice(start,end);
+    chunks.push(text.slice(cursor,start), original === label ? "[x] " + label : original.replace("[ ]","[x]"));
+    cursor = end;
+    applied.push(label);
+  });
+  chunks.push(text.slice(cursor));
+  const notes = chunks.join("");
+  if (notes.length > 20000) throw Error("正文将超出 20,000 字符，请先删减。");
+  return {notes, applied, skipped: checked - applied.length};
 }
