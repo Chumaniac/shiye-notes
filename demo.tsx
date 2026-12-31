@@ -124,7 +124,10 @@ function planRestore(incoming: Note[], existing: Note[]) {
     if (ids.has(record.id) || titles.has(record.title)) keepBoth = true;
     add.push(record);
   }
-  return {add, skipped, keepBoth};
+  // Conflicting IDs will be replaced by 36-character UUIDs when written.
+  const planned = add.map(note => ids.has(note.id) ? {...note, id: "0".repeat(36)} : note);
+  const units = JSON.stringify({version:1, items:[...planned,...existing]}).length;
+  return {add, skipped, keepBoth, units};
 }
 type Stored = { items: Note[]; raw: string | null; error: string };
 function read(known?: Stored): Stored {
@@ -723,11 +726,21 @@ function Demo() {
       if (generation === importGeneration.current) { importPending.current = null; setImporting(false); }
     }
   }
-  function exportBackup() {
+  function exportBackup(includeDraft = false) {
+    if (dirty && !includeDraft && !window.confirm("只备份已保存记录，当前草稿将不在文件中。继续下载？取消后可选择一并备份草稿。")) return;
     const latest = read(stored);
     if (latest.error) { setMessage(latest.error); return; }
-    download(JSON.stringify({version:1, items:latest.items}), "shiye-backup.json", "application/json");
-    setMessage(dirty ? "备份只包含已保存的记录。要保留草稿，请点“下载这篇记录”。" : "");
+    let records = latest.items;
+    if (includeDraft) {
+      if (records.length >= noteLimit) { setMessage("已有 50 条记录，请分别下载这篇记录和已保存的备份。"); return; }
+      const copy = {...copyRecord(draft), id:newId(), at:new Date().toISOString()};
+      while (records.some(record => record.id === copy.id)) copy.id = newId();
+      records = [copy, ...records];
+    }
+    const json = JSON.stringify({version:1, items:records});
+    if (json.length > storageLimit) { setMessage("合并后超过恢复容量，请分别下载这篇记录和已保存的备份。"); return; }
+    download(json, "shiye-backup.json", "application/json");
+    setMessage(includeDraft ? "已请求下载。草稿在备份中作为独立副本，本机记录未改动。" : "已请求下载已保存的记录。");
   }
   function restoreBackup() {
     if (!restorePlan?.add.length) return;
@@ -1091,7 +1104,7 @@ function Demo() {
                 <section className="backup-guide">
                   <strong>换到{nativeWindow ? "网页" : "桌面"}继续写</strong>
                   <p>本机已保存 {items.length} / 50 条。备份全部记录后，在另一端点「打开记录文件」预览并合并。</p>
-                  {dirty && <p><b>当前草稿未包含在备份里。</b>先保存，或点「下载这篇记录」单独保留草稿。</p>}
+                  {dirty && <p><b>当前草稿尚未保存。</b>可随备份保留独立副本，或点「下载这篇记录」单独保留。</p>}
                 </section>
                 <div>
               <button className="save-copy"
@@ -1139,7 +1152,8 @@ function Demo() {
                   }}
                 />
               </label>
-              <button type="button" onClick={exportBackup} disabled={!!stored.error}>备份全部记录</button>
+              <button type="button" onClick={() => exportBackup()} disabled={!!stored.error}>备份全部记录</button>
+              {dirty && <button type="button" onClick={() => exportBackup(true)} disabled={!!stored.error}>备份全部记录和当前草稿</button>}
                 </div>
               </details>
               {importing ? <button type="button" onClick={cancelImport}>取消导入</button> : null}
@@ -1172,6 +1186,8 @@ function Demo() {
             {restorePlan && <section className="backup-preview" aria-labelledby="restore-title">
               <h3 id="restore-title" tabIndex={-1}>恢复备份</h3>
               <p>{restorePlan.add.length > 0 ? `${restorePlan.add.length} 条待恢复` : "没有待恢复的记录"}{restorePlan.skipped > 0 && `，跳过 ${restorePlan.skipped} 条相同记录`}。</p>
+              <p>合并后预计占用 {restorePlan.units.toLocaleString("zh-CN")} / {storageLimit.toLocaleString("zh-CN")} 个存储字符，浏览器可用空间可能更少。</p>
+              {restorePlan.units > storageLimit && <p>超过本机记录容量，请先备份并整理旧版本。</p>}
               {restorePlan.keepBoth && <p>有记录与现有内容冲突，两份都会保留。</p>}
               {restorePlan.add.length > 0 && <ul>{restorePlan.add.slice(0, 8).map(note=>
                 <li key={note.id}>{note.kind} · {note.title || "未命名"}{note.versions.length > 0 && ` · ${note.versions.length} 个历史版本`}</li>
@@ -1180,7 +1196,7 @@ function Demo() {
               {items.length + restorePlan.add.length > noteLimit && <p>最多保存 50 条。请先备份并整理现有记录。</p>}
               <div className="actions">
                 <button type="button" className="primary" onClick={() => writeOnce(restoreBackup)}
-                  disabled={!!stored.error || !restorePlan.add.length || items.length + restorePlan.add.length > noteLimit}>恢复{restorePlan.add.length > 0 && ` ${restorePlan.add.length} 条`}</button>
+                  disabled={!!stored.error || !restorePlan.add.length || restorePlan.units > storageLimit || items.length + restorePlan.add.length > noteLimit}>恢复{restorePlan.add.length > 0 && ` ${restorePlan.add.length} 条`}</button>
                 <button type="button" onClick={cancelImport}>取消</button>
               </div>
             </section>}
