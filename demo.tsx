@@ -571,12 +571,12 @@ function Demo() {
         if (savingRecord) setSaving(false);
       });
   }
-  const persist = (next: Note[]) => {
+  const persist = (next: Note[], baseline = stored) => {
     if (stored.error) throw Error(stored.error);
-    const current = read(stored);
+    const current = read(baseline);
     if (current.error) throw Error(current.error);
-    if (current.items !== items && JSON.stringify(current.items) !== JSON.stringify(items))
-      throw Error("记录已在其他页面更改。请先导出当前草稿，再刷新页面。");
+    if (current.items !== baseline.items && JSON.stringify(current.items) !== JSON.stringify(baseline.items))
+      throw Error("记录已在其他页面更改。可另存为副本，或导出草稿后刷新。");
     const data = JSON.stringify({ version: 1, items: next });
     if (data.length > storageLimit)
       throw Error("记录存储已达上限，请先导出并整理旧版本。");
@@ -606,8 +606,12 @@ function Demo() {
         field?.focus();
         throw Error("请填写标题和正文。");
       }
-      const prev = items.find((n) => n.id === draft.id);
-      if (items.length >= noteLimit && (asCopy || !prev))
+      // An explicit copy can append to the latest snapshot without replacing a newer edit.
+      const baseline = asCopy ? read(stored) : stored;
+      if (baseline.error) throw Error(baseline.error);
+      const current = baseline.items;
+      const prev = current.find((n) => n.id === draft.id);
+      if (current.length >= noteLimit && (asCopy || !prev))
         throw Error("已保存50条，请先导出并整理记录。");
       const versions =
         prev && prev.notes !== draft.notes
@@ -616,11 +620,12 @@ function Demo() {
       const n = {
         ...draft,
         id: asCopy ? newId() : draft.id,
-        title: asCopy ? copyTitle(draft.title.trim(), items) : draft.title.trim(),
+        title: asCopy ? copyTitle(draft.title.trim(), current) : draft.title.trim(),
         at: new Date().toISOString(),
         versions: asCopy ? [] : versions,
       };
-      persist([n, ...items.filter((x) => x.id !== n.id)]);
+      if (asCopy && current.some(note => note.id === n.id)) throw Error("副本编号冲突，请重试。");
+      persist([n, ...current.filter((x) => x.id !== n.id)], baseline);
       if (!pending) {
         savedDraft.current = draft;
         clearStoredDraft();
@@ -731,16 +736,18 @@ function Demo() {
     const latest = read(stored);
     if (latest.error) { setMessage(latest.error); return; }
     let records = latest.items;
-    if (includeDraft) {
+    const addDraft = includeDraft && !records.some(note => sameRecord(note, draft));
+    if (addDraft) {
       if (records.length >= noteLimit) { setMessage("已有 50 条记录，请分别下载这篇记录和已保存的备份。"); return; }
-      const copy = {...copyRecord(draft), id:newId(), at:new Date().toISOString()};
+      // The draft timestamp identifies its original revision. Export time must not change it.
+      const copy = {...copyRecord(draft), id:newId()};
       while (records.some(record => record.id === copy.id)) copy.id = newId();
       records = [copy, ...records];
     }
     const json = JSON.stringify({version:1, items:records});
     if (json.length > storageLimit) { setMessage("合并后超过恢复容量，请分别下载这篇记录和已保存的备份。"); return; }
     download(json, "shiye-backup.json", "application/json");
-    setMessage(includeDraft ? "已请求下载。草稿在备份中作为独立副本，本机记录未改动。" : "已请求下载已保存的记录。");
+    setMessage(addDraft ? "已请求下载。草稿在备份中作为独立副本，本机记录未改动。" : "已请求下载已保存的记录。");
   }
   function restoreBackup() {
     if (!restorePlan?.add.length) return;
@@ -1087,7 +1094,7 @@ function Demo() {
               {draft.notes.length.toLocaleString()} / 20,000 字符
             </p>
             <div className="actions editor-save-actions">
-              {items.some(n => n.id === draft.id) && (
+              {(dirty || items.some(n => n.id === draft.id)) && (
                 <button type="button" className="duplicate-record"
                   disabled={saving || !!stored.error}
                   onClick={() => writeOnce(() => save(true), true)}>
